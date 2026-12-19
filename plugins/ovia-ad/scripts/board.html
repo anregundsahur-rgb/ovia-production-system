@@ -709,6 +709,11 @@ dialog.rvp::backdrop{background:#000}
 .rvp .rv-chip,.rvp .rv-tcb{color:#1a1400}
 .rvp .rv-send{color:#fff}
 .rvp .rv-x{color:#ff8a8a}
+.rv-kh{position:absolute;right:0;bottom:44px;display:grid;grid-template-columns:auto auto;gap:6px 12px;align-items:center;padding:12px 14px;border-radius:10px;background:#1b1b20;border:1px solid #2a2a31;box-shadow:0 10px 30px rgba(0,0,0,.5);white-space:nowrap;z-index:5;font-size:13px}
+.rv-kh[hidden]{display:none}
+.rv-kh kbd{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7px;border-radius:5px;background:#2a2a31;color:#fff;justify-self:end}
+.rv-ic.rv-keys{font-size:12px;font-weight:600;color:#b5b5bd}
+@media (max-width:820px){.rv-keys{display:none}.rv-c{flex-wrap:wrap;justify-content:center}}
 </style>
 <style id="team">
 .gap{margin-top:12px}.bh .ns{overflow-wrap:anywhere;min-width:0}.bh .t{min-width:0}.rv>span:first-child{flex:1;min-width:0}.rv .bd{flex:none}.card>input[type=text]{width:100%;max-width:none}.lf{margin-top:24px!important}.cmd{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--well);border-radius:16px;padding:8px 8px 8px 16px;margin:10px 0;max-width:640px}.cmd .ns{overflow-wrap:anywhere;min-width:0}
@@ -783,7 +788,7 @@ const Look = (() => {
     box.onpointerleave = hide;
     box.onpointerdown = (e) => { e.preventDefault(); held = true; box.setPointerCapture(e.pointerId); const t = show(e); if (t != null) v.currentTime = t; };
     box.onpointerup = box.onpointercancel = (e) => { held = false; if (e.pointerType !== "mouse") box.classList.remove("live"); };
-    box.onkeydown = (e) => { const k = { ArrowLeft: -1 / fps, ArrowRight: 1 / fps, PageDown: -1, PageUp: 1 }[e.key]; if (k && v.duration) { e.preventDefault(); e.stopPropagation(); v.pause(); v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + k)); } };
+    box.onkeydown = (e) => { const k = e.key === "," ? -1 / fps : e.key === "." ? 1 / fps : e.key === "ArrowLeft" ? (e.shiftKey ? -5 / fps : -1) : e.key === "ArrowRight" ? (e.shiftKey ? 5 / fps : 1) : null; if (k && v.duration) { e.preventDefault(); e.stopPropagation(); v.pause(); v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + k)); } };
     for (const n of ["timeupdate", "seeked", "loadedmetadata", "durationchange", "progress"]) v.addEventListener(n, paint);
     v.addEventListener("loadstart", () => { if (ghost) { ghost.src = v.currentSrc || v.src; } });
     return box; };
@@ -815,11 +820,14 @@ const Look = (() => {
     const play = mk("button", "rv-ic lg", "▶"), loop = mk("button", "rv-ic", "⟲"), spd = mk("select", "rv-sel"), vol = mk("button", "rv-ic", "🔊"), vs = mk("input", "rv-vol");
     play.setAttribute("aria-label", "Play"); loop.setAttribute("aria-label", "Loop"); loop.setAttribute("aria-pressed", "false"); vol.setAttribute("aria-label", "Mute"); vs.type = "range"; vs.min = 0; vs.max = 1; vs.step = .05; vs.value = 1; vs.setAttribute("aria-label", "Volume");
     for (const r of [.5, .75, 1, 1.25, 1.5, 2]) { const op = mk("option", null, (r === 1 ? "1.0" : String(r)) + "x"); op.value = r; spd.append(op); } spd.value = 1; spd.setAttribute("aria-label", "Speed");
-    const fb = mk("button", "rv-ic sm", "‹1"), tcw = mk("div", "rv-tc"), tcv = mk("span"), tcs = mk("select", "rv-sel"), ff = mk("button", "rv-ic sm", "1›");
-    fb.setAttribute("aria-label", "One frame back"); ff.setAttribute("aria-label", "One frame forward"); fb.title = "One frame back (←)"; ff.title = "One frame forward (→)";
+    const fb5 = mk("button", "rv-ic sm", "‹‹5"), ff5 = mk("button", "rv-ic sm", "5››"), fb = mk("button", "rv-ic sm", "‹1"), tcw = mk("div", "rv-tc"), tcv = mk("span"), tcs = mk("select", "rv-sel"), ff = mk("button", "rv-ic sm", "1›");
+    fb.setAttribute("aria-label", "One frame back"); ff.setAttribute("aria-label", "One frame forward"); fb.title = "One frame back ( , )"; ff.title = "One frame forward ( . )"; fb5.title = "Five frames back (Shift ←)"; ff5.title = "Five frames forward (Shift →)"; fb5.setAttribute("aria-label", "Five frames back"); ff5.setAttribute("aria-label", "Five frames forward");
     for (const [k, t] of [["frames", "Frames"], ["seconds", "Seconds"]]) { const op = mk("option", null, t); op.value = k; tcs.append(op); } tcs.setAttribute("aria-label", "Time format"); tcw.append(tcv, tcs);
+    const keys = mk("button", "rv-ic rv-keys", "Keys"), kh = mk("div", "rv-kh"); keys.setAttribute("aria-expanded", "false"); keys.setAttribute("aria-label", "Keyboard keys");
+    for (const [k, t] of [["Space", "Play / pause"], ["← →", "1 second back / forward"], ["Shift ← →", "5 frames"], [", .", "1 frame"], ["↑ ↓", "Previous / next video"]]) kh.append(mk("kbd", null, k), mk("span", null, t));
+    kh.hidden = true; keys.onclick = (e) => { e.stopPropagation(); kh.hidden = !kh.hidden; keys.setAttribute("aria-expanded", !kh.hidden); };
     const cc = mk("button", "rv-ic", "CC"), fs = mk("button", "rv-ic", "⛶"); cc.setAttribute("aria-label", "Captions"); fs.setAttribute("aria-label", "Full screen");
-    L.append(play, loop, spd, vol, vs); C.append(fb, tcw, ff); R.append(cc, fs); ctl.append(L, C, R);
+    L.append(play, loop, spd, vol, vs); C.append(fb5, fb, tcw, ff, ff5); R.append(keys, cc, fs); R.style.position = "relative"; R.append(kh); ctl.append(L, C, R);
     const sc = scrub(v, fps); under.append(sc, ctl); left.append(stage, under);
     const side = mk("aside", "rv-side"), tabs = mk("div", "rv-tabs"), t1 = mk("button", "on", "Comments"), t2 = mk("button", null, "Details"), pane = mk("div", "rv-pane"), comp = mk("div", "rv-comp");
     t1.setAttribute("role", "tab"); t2.setAttribute("role", "tab"); tabs.setAttribute("role", "tablist"); tabs.append(t1, t2); side.append(tabs, pane, comp);
@@ -831,7 +839,8 @@ const Look = (() => {
     loop.onclick = () => { v.loop = !v.loop; loop.classList.toggle("on", v.loop); loop.setAttribute("aria-pressed", v.loop); };
     spd.onchange = () => { v.playbackRate = +spd.value; }; vs.oninput = () => { v.volume = +vs.value; v.muted = v.volume === 0; vol.textContent = v.muted ? "🔇" : "🔊"; };
     vol.onclick = () => { v.muted = !v.muted; vol.textContent = v.muted ? "🔇" : "🔊"; };
-    fb.onclick = () => step(-1); ff.onclick = () => step(1); tcs.onchange = () => { fmt = tcs.value; paint(); };
+    fb.onclick = () => step(-1); ff.onclick = () => step(1); fb5.onclick = () => step(-5); ff5.onclick = () => step(5);
+    const jog = (sec) => { if (!v.duration) return; v.currentTime = Math.max(0, Math.min(v.duration - .01, v.currentTime + sec)); }; tcs.onchange = () => { fmt = tcs.value; paint(); };
     cc.onclick = () => { const tr = v.textTracks; if (!tr || !tr.length) return; const on = tr[0].mode !== "showing"; for (const x of tr) x.mode = on ? "showing" : "hidden"; cc.classList.toggle("on", on); };
     fs.onclick = () => { const e = document.fullscreenElement; if (e) document.exitFullscreen(); else (stage.requestFullscreen ? stage.requestFullscreen() : v.webkitEnterFullscreen && v.webkitEnterFullscreen()); };
     for (const n of ["timeupdate", "seeked", "play", "pause", "loadedmetadata"]) v.addEventListener(n, paint);
@@ -874,11 +883,16 @@ const Look = (() => {
     const load = () => { const it = items[i]; crumb.replaceChildren(); (it.crumb || [it.title]).forEach((c, k) => { if (k) crumb.append(mk("span", "sep", "›")); crumb.append(mk("span", k ? "f" : null, c)); });
       cnt.textContent = (i + 1) + " of " + items.length; pv.disabled = i === 0; nx.disabled = i === items.length - 1; v.src = it.url; if (it.poster) v.poster = it.poster; v.playbackRate = +spd.value; msg.textContent = ""; pics = []; drawTray(); ta.value = ""; list(); };
     pv.onclick = () => { if (i > 0) { i--; load(); } }; nx.onclick = () => { if (i < items.length - 1) { i++; load(); } };
-    const shut = () => { v.pause(); v.removeAttribute("src"); v.load(); dlg.close(); dlg.remove(); if (o.close) o.close(); };
+    const shut = () => { document.removeEventListener("keydown", onKey, true); v.pause(); v.removeAttribute("src"); v.load(); dlg.close(); dlg.remove(); if (o.close) o.close(); };
     back.onclick = shut; dlg.addEventListener("cancel", (e) => { e.preventDefault(); shut(); });
-    dlg.addEventListener("keydown", (e) => { if (e.target.closest("textarea,input,select")) return;
+    const onKey = (e) => { if (!dlg.isConnected) return document.removeEventListener("keydown", onKey, true); if (e.target.closest && e.target.closest("textarea,input,select") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target.closest("button") && e.key === " " && !e.target.closest(".rv-under,.rv-stage")) return;
       if (e.key === " " || e.key === "k") { e.preventDefault(); play.onclick(); }
-      else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); if (e.shiftKey) (e.key === "ArrowLeft" ? pv : nx).onclick(); else step(e.key === "ArrowLeft" ? -1 : 1); } });
+      else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); const d = e.key === "ArrowLeft" ? -1 : 1; if (e.shiftKey) step(5 * d); else jog(d); }
+      else if (e.key === "," || e.key === ".") { e.preventDefault(); step(e.key === "," ? -1 : 1); }
+      else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); (e.key === "ArrowUp" ? pv : nx).onclick(); }
+      else return; e.stopPropagation(); };
+    document.addEventListener("keydown", onKey, true);
     dlg.showModal(); load(); return dlg; };
   return { hero, ring, chart, scrub, code, snap, still, frames, review };
 })();
