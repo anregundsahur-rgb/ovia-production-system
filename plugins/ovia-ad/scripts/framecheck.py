@@ -2,7 +2,7 @@
 """framecheck: no jump frame, no skip frame in an edited video (team rule:
 no jump frame, no skip frame).
 
-    python3 scripts/framecheck.py <video.mp4> [--cuts cuts.json] [--min-shot 3] [--json]
+    python3 scripts/framecheck.py <video.mp4> [--cuts cuts.json] [--min-shot 20f] [--json]
 
 cuts.json (optional, written by the edit build): {"cuts": [sec, ...], "joins": [sec, ...]}
   cuts  = planned cuts; a hard change there is expected
@@ -15,7 +15,7 @@ Flags, each with its timecode (HH:MM:SS:FF):
   jump        part of the picture jumps in one frame while the rest stays (a skipped frame or a jump cut inside a shot)
   jumpcut     a planned cut where the frames before and after look the same (same shot, same angle)
   flash       a shot shorter than 0.3 s
-  short       an edit shot under --min-shot seconds (default 3, all formats; HARD LOCK 2026-12-20); 0 turns it off
+  short       an edit shot under the floor: default 20 frames (all formats, HARD LOCK 2026-12-20); --min-shot 20f or --min-shot 0.8 (s); 0 turns it off
   join        a repeated or missing frame at a hook-to-body join
 Exit 0 = clean, 1 = faults found, 2 = could not read the video.
 Needs numpy (python3 -m pip install numpy) and ffmpeg.
@@ -114,14 +114,14 @@ def check(p, plan=None):
         k = int(round(t * fps))
         for i in range(max(1, k - 2), min(n, k + 3)):
             if d[i] < SAME and i - 1 > 0 and d[i - 1] > 1.0: faults.append((i / fps, "join", "repeated frame at the hook-to-body join"))
-    # 5. min shot (team rule): only OUR edit cuts count,
+    # 5. min shot (HARD LOCK 2026-12-20, "dont add a cut of less than 3 seconds clip", "All formats"): only OUR edit cuts count,
     #    so with a cuts.json the edges are its cuts + joins; without one the detected cuts are used (a long take's own fast cuts may then show)
-    ms = float(plan.get("min_shot", 3.0))
+    ms = float(plan["min_shot"]) if "min_shot" in plan else int(plan.get("min_frames", 20)) / fps      # HARD floor 20 frames
     if ms > 0:
         src = "edit" if cuts_planned else "detected"
         E = sorted(set([0.0] + (cuts_planned + joins if cuts_planned else [c / fps for c in cut_at]) + [n / fps]))
         for x, y in zip(E, E[1:]):
-            if 1.5 / fps < y - x < ms - .5 / fps: faults.append((x, "short", "a %s shot of %.2f s (min %g s)" % (src, y - x, ms)))
+            if 1.5 / fps < y - x < ms - .5 / fps: faults.append((x, "short", "a %s shot of %d frames (floor %d frames)" % (src, round((y - x) * fps), round(ms * fps))))
     faults.sort()
     seen, out = set(), []
     for t, kind, why in faults:
@@ -134,7 +134,7 @@ def main(a):
     p = a[0]; plan = {}
     if "--cuts" in a: plan = json.load(open(a[a.index("--cuts") + 1]))
     elif os.path.isfile(p + ".cuts.json"): plan = json.load(open(p + ".cuts.json"))
-    if "--min-shot" in a: plan["min_shot"] = float(a[a.index("--min-shot") + 1])
+    if "--min-shot" in a: v = a[a.index("--min-shot") + 1]; plan.update({"min_frames": int(v[:-1])} if v.endswith("f") else {"min_shot": float(v)})
     if not os.path.isfile(p): print("not a file:", p); return 2
     info, faults = check(p, plan)
     if info is None: print(faults[0]); return 2
