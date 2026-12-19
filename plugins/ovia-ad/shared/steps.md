@@ -33,6 +33,8 @@ Show the editor a short version: one line per take (what we see, who, how many s
 **6. Deliver.** `join BATCH`. Send the body and each hook as separate files, each with its own label above it ("Body", "Hook 1"). Start with what it cost (`credits BATCH`). Say plainly that nobody has watched the takes yet; the editor is the reviewer.
 Then Asana, only for a batch that is a task assigned to this person: if its Status is Ready To Be Edited, set it to In Progress (they are editing now), read it back, and run `desk.py asana BATCH "In Progress"`. Any other status: change nothing. No Asana connector here: skip it.
 
+**No jump frame, no skip frame.** Before an edited video goes on the board, run `python3 scripts/framecheck.py <video> --cuts <video>.cuts.json` (cuts.json = the planned cuts and the hook-to-body joins, in seconds) and fix every timecode it lists until it prints PASS: frozen or repeated frames, skipped frames, a part of the picture jumping, flash shots under 0.3 s, a repeat at the join. Never cut on the beat to a punch-in of the same moment: that is a jump cut.
+
 **New or updated videos go on the board first.** Every new or fixed video is put on the batch's board in the same turn, in place of the old one (`join` for raw files, Your finished videos for edits). A report in chat without the board updated does not count as delivered. Send videos in chat only when the person asks there.
 
 **Every delivery has the edited full ads.** Right after `join` makes the raw body and hooks, make the edited "Hook N + body" full ad for every hook, in the same run, without asking. The raw files are delivered too. An ad is delivered only when both are there.
