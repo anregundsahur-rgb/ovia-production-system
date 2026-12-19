@@ -628,6 +628,15 @@ body:has(#batch:not([hidden])) main,body:has(.bh) main{padding-top:38px}
 .scrub.live .tip{display:flex}
 .scrub .tip canvas{width:120px;border-radius:8px;border:2px solid rgba(255,255,255,.85);background:#000;box-shadow:0 6px 20px rgba(0,0,0,.45)}
 .scrub .tip .tc{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#fff;background:rgba(10,12,18,.88);padding:5px 9px;border-radius:999px;letter-spacing:.02em}
+
+/* Frame stepping under the revision player (his ask 2026-12-19): big enough for a thumb */
+.fstep{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
+.fstep .fb{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:inherit;font:600 14px/1 inherit;cursor:pointer;touch-action:manipulation}
+.fstep .fb:hover{background:rgba(255,255,255,.14)}.fstep .fb:active{transform:scale(.97)}.fstep .pp{min-width:84px}
+.fstep .tc{margin-left:auto;font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(10,12,18,.7);padding:7px 10px;border-radius:999px}
+.edf{display:block;margin-top:8px;width:96px;border-radius:8px;border:1px solid rgba(255,255,255,.2);cursor:pointer}
+.vst figure .scrub,.vst figure .fstep{align-self:stretch;width:min(100%,420px);margin-left:auto;margin-right:auto}
+.vst figure .fstep{justify-content:center}
 </style>
 <style id="team">
 .gap{margin-top:12px}.bh .ns{overflow-wrap:anywhere;min-width:0}.bh .t{min-width:0}.rv>span:first-child{flex:1;min-width:0}.rv .bd{flex:none}.card>input[type=text]{width:100%;max-width:none}.lf{margin-top:24px!important}.cmd{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--well);border-radius:16px;padding:8px 8px 8px 16px;margin:10px 0;max-width:640px}.cmd .ns{overflow-wrap:anywhere;min-width:0}
@@ -706,7 +715,21 @@ const Look = (() => {
     for (const n of ["timeupdate", "seeked", "loadedmetadata", "durationchange"]) v.addEventListener(n, paint);
     v.addEventListener("loadstart", () => { if (ghost) { ghost.src = v.currentSrc || v.src; } });
     return box; };
-  return { hero, ring, chart, scrub };
+  // HH:MM:SS:FF of a time, and the frame boundary a paused video really shows
+  const code = (t, fps) => { fps = fps || 24; const f = Math.floor((t || 0) * fps + 1e-6), s = Math.floor(f / fps), two = (n) => String(n).padStart(2, "0"); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60, f % fps].map(two).join(":"); };
+  const snap = (t, fps) => { fps = fps || 24; return Math.round(Math.floor((t || 0) * fps + 1e-6) / fps * 1000) / 1000; };
+  // the frame on screen as a small JPEG (for the note's thumbnail)
+  const still = (v, w) => new Promise((ok) => { try { w = w || 180; const c = mk("canvas"); c.width = w; c.height = Math.round(w * (v.videoHeight || 16) / (v.videoWidth || 9)); c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); c.toBlob((b) => ok(b), "image/jpeg", .8); } catch (e) { ok(null); } });
+  // one frame back, play/pause, one frame forward, and the timecode: big enough for a thumb (his ask 2026-12-19, "it hard to point out the frame")
+  const frames = (v, fps) => {
+    fps = fps || 24; const row = mk("div", "fstep"), b1 = mk("button", "fb", "‹ 1 frame"), pp = mk("button", "fb pp", "Play"), b2 = mk("button", "fb", "1 frame ›"), tc = mk("span", "tc");
+    b1.setAttribute("aria-label", "One frame back"); b2.setAttribute("aria-label", "One frame forward"); tc.setAttribute("aria-live", "off");
+    const step = (k) => { v.pause(); const f = Math.floor(v.currentTime * fps + 1e-6) + k; v.currentTime = Math.max(0, Math.min((v.duration || 1e9) - 1 / fps, (f + .5) / fps)); };
+    b1.onclick = () => step(-1); b2.onclick = () => step(1); pp.onclick = () => { if (v.paused) v.play().catch(() => {}); else v.pause(); };
+    const paint = () => { tc.textContent = code(v.currentTime, fps); pp.textContent = v.paused ? "Play" : "Pause"; };
+    for (const n of ["timeupdate", "seeked", "play", "pause", "loadedmetadata"]) v.addEventListener(n, paint); paint();
+    row.append(b1, pp, b2, tc); row.step = step; return row; };
+  return { hero, ring, chart, scrub, code, snap, still, frames };
 })();
 </script>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -940,7 +963,7 @@ const PAGES={
   const mine=v.notes.map(n=>{const q=n.key==='ALL'&&RVRE.exec(n.text);return q&&q[1]===f.name?{...n,t:+q[2]*60+ +q[3],words:q[4]}:null}).filter(Boolean).sort((a,b)=>a.t-b.t);
   const g=el('div','edg'),left=el('div'),right=el('div','edr'),vd=el('video'),bar=el('div','edbar');vd.controls=true;vd.preload='metadata';vd.playsInline=true;vd.src=f.url;vd.setAttribute('aria-label',nice(f.name));bar.setAttribute('aria-hidden','true');
   const dots=()=>{bar.replaceChildren();if(!vd.duration)return;for(const n of mine){const d=el('button','edm'+(n.done?' ok':''));d.style.left=Math.min(100,n.t/vd.duration*100)+'%';d.title=tm(n.t)+'  '+n.words;d.tabIndex=-1;d.onclick=()=>{vd.currentTime=n.t;vd.pause()};bar.append(d)}};
-  vd.addEventListener('loadedmetadata',()=>{if(PICK[tid+'/t'])vd.currentTime=PICK[tid+'/t'];dots()});add(left,vd,Look.scrub(vd,24),bar);
+  vd.addEventListener('loadedmetadata',()=>{if(PICK[tid+'/t'])vd.currentTime=PICK[tid+'/t'];dots()});const fr=Look.frames(vd,24);left.tabIndex=-1;left.addEventListener('keydown',(e)=>{if(e.target.closest('textarea,input'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();fr.step(e.key==='ArrowLeft'?-1:1)}});add(left,vd,Look.scrub(vd,24),fr,bar);
   const list=el('div','edc');add(right,el('h4',null,nice(f.name)),el('div','small',f.mb+' MB'),el('h4',null,'Comments ('+mine.length+')'),list);if(!mine.length)list.append(el('div','small','No comments on this video.'));
   for(const n of mine){const w=el('div','edn'),tb=el('button','edt',tm(n.t)),top=add(el('div','prod'),tb,bd(n.done?'Fixed':'Open',n.done?'b-done':'b-run'),el('span','small',n.at));tb.title='Jump to this moment';tb.onclick=()=>{vd.currentTime=n.t;vd.pause()};add(w,top,el('div','edx',n.words));if(!n.done){const y=el('button','x','remove');y.onclick=async()=>{await post('/api/unnote',{batch:r.folder,id:n.id});load(true)};w.append(y)}list.append(w)}
   const box=el('div','edw'),lab=el('label'),ta=field('textarea',tid,'Your comment','What should change here?'),sd=ibtn('btn main','play','Send comment');ta.id='rvta';lab.htmlFor='rvta';ta.rows=3;
