@@ -118,7 +118,7 @@ def check(p, plan=None):
     for t, kind, why in faults:
         key = (kind, int(round(t * fps)))
         if key not in seen: seen.add(key); out.append((t, kind, why))
-    return {"fps": fps, "frames": n, "cuts": len(cut_at)}, [(tc(t, fps), k, w) for t, k, w in out]
+    return {"fps": fps, "frames": n, "cuts": len(cut_at), "cut_frames": cut_at}, [(tc(t, fps), k, w) for t, k, w in out]
 
 def main(a):
     if not a or a[0] in ("-h", "--help"): print(__doc__); return 2

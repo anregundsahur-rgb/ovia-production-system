@@ -35,6 +35,8 @@ Then Asana, only for a batch that is a task assigned to this person: if its Stat
 
 **No jump frame, no skip frame.** Before an edited video goes on the board, run `python3 scripts/framecheck.py <video> --cuts <video>.cuts.json` (cuts.json = the planned cuts and the hook-to-body joins, in seconds) and fix every timecode it lists until it prints PASS: frozen or repeated frames, skipped frames, a part of the picture jumping, flash shots under 0.3 s, a repeat at the join. Never cut on the beat to a punch-in of the same moment: that is a jump cut.
 
+**Scrub the final edit 5 frames at a time.** Before upload or launch run `python3 scripts/frame5.py <video>` (needs numpy and Pillow) and go through every sheet with `shared/frame5_brief.md`: weird cuts, glitching hands, faces changing, people appearing or vanishing, broken text, captions over faces or the product, wrong outfits, continuity. Findings go to `qa/frame5.md`; launch only when none is open. The body once, each hook to 1 s past its join, after a fix only the changed part.
+
 **New or updated videos go on the board first.** Every new or fixed video is put on the batch's board in the same turn, in place of the old one (`join` for raw files, Your finished videos for edits). A report in chat without the board updated does not count as delivered. Send videos in chat only when the person asks there.
 
 **Every delivery has the edited full ads.** Right after `join` makes the raw body and hooks, make the edited "Hook N + body" full ad for every hook, in the same run, without asking. The raw files are delivered too. An ad is delivered only when both are there.
