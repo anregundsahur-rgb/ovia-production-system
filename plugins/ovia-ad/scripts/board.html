@@ -616,6 +616,18 @@ body:has(#batch:not([hidden])) main,body:has(.bh) main{padding-top:38px}
 .edw textarea{width:100%;border-radius:12px;border:1px solid var(--edge);background:var(--well);padding:10px 12px;margin-bottom:10px;resize:vertical;color:inherit;font:inherit}
 @media(max-width:720px){.edg{grid-template-columns:1fr}.edg video{max-height:64vh}}
 .vpan{margin-top:var(--s4)}.vpan h4{margin:14px 0 6px;font-size:14px;font-weight:600}.vpan .edbar{margin:0 5px 10px}.vpan .edc{max-height:none}.vpan .edw{margin-top:14px}
+
+/* Seek bar with frame preview (his ask 2026-12-19): hover, or press and drag on the phone */
+.scrub{position:relative;padding:14px 0 8px;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;outline:none}
+.scrub .st{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.14)}
+.scrub:hover .st,.scrub.live .st{height:8px;margin-top:-1px}
+.scrub .sf{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:#a98bfa}
+.scrub .sk{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.scrub:focus-visible .st{box-shadow:0 0 0 2px #8ab6ff}
+.scrub .tip{position:absolute;bottom:30px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:5}
+.scrub.live .tip{display:flex}
+.scrub .tip canvas{width:120px;border-radius:8px;border:2px solid rgba(255,255,255,.85);background:#000;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.scrub .tip .tc{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#fff;background:rgba(10,12,18,.88);padding:5px 9px;border-radius:999px;letter-spacing:.02em}
 </style>
 <style id="team">
 .gap{margin-top:12px}.bh .ns{overflow-wrap:anywhere;min-width:0}.bh .t{min-width:0}.rv>span:first-child{flex:1;min-width:0}.rv .bd{flex:none}.card>input[type=text]{width:100%;max-width:none}.lf{margin-top:24px!important}.cmd{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--well);border-radius:16px;padding:8px 8px 8px 16px;margin:10px 0;max-width:640px}.cmd .ns{overflow-wrap:anywhere;min-width:0}
@@ -670,7 +682,31 @@ const Look = (() => {
     plot.onpointerleave = plot.onblur = () => plot.classList.remove("live"); plot.onfocus = () => { if (plot.matches(":focus-visible")) show(at); };
     plot.onkeydown = (e) => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (k) { e.preventDefault(); show(at + k); plot.setAttribute("aria-label", days[at][0] + ": " + V[at] + " " + word + ". " + say); } };
     new ResizeObserver(draw).observe(plot); return box; };
-  return { hero, ring, chart };
+  // A bar under a video: the frame and HH:MM:SS:FF show while the mouse is over it, or while a finger presses and drags (his ask 2026-12-19).
+  // The frames come from a second, muted copy of the same video drawn on a canvas, never from the server.
+  const scrub = (v, fps) => {
+    fps = fps || 24; const box = mk("div", "scrub"), track = mk("div", "st"), fill = mk("div", "sf"), knob = mk("div", "sk"), tip = mk("div", "tip"), cv = mk("canvas"), tc = mk("span", "tc");
+    track.append(fill, knob); tip.append(cv, tc); box.append(track, tip); box.setAttribute("role", "slider"); box.tabIndex = 0; box.setAttribute("aria-label", "Seek with frame preview");
+    const two = (n) => String(n).padStart(2, "0"), code = (t) => { const f = Math.floor(t * fps + 1e-6), s = Math.floor(f / fps); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60, f % fps].map(two).join(":"); };
+    let ghost = null, want = null, busy = false, held = false;
+    const grab = () => { if (!ghost) { ghost = mk("video"); ghost.muted = true; ghost.playsInline = true; ghost.preload = "auto"; ghost.src = v.currentSrc || v.src;
+      ghost.onseeked = () => { const w = ghost.videoWidth || 9, h = ghost.videoHeight || 16; cv.width = 120; cv.height = Math.round(120 * h / w); try { cv.getContext("2d").drawImage(ghost, 0, 0, cv.width, cv.height); } catch (e) {} busy = false; if (want != null && Math.abs(want - ghost.currentTime) > .02) go(); };
+      ghost.onloadedmetadata = () => { if (want != null) go(); }; ghost.load(); } };
+    const go = () => { if (!ghost || ghost.readyState < 1 || busy) return; busy = true; ghost.currentTime = Math.min(want, (ghost.duration || want) - .05); };
+    const at = (e) => { const r = track.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+    const show = (e) => { const d = v.duration; if (!d) return null; const p = at(e), t = p * d; grab(); want = t; go(); tc.textContent = code(t);
+      tip.style.left = Math.max(64, Math.min(box.clientWidth - 64, p * box.clientWidth)) + "px"; box.classList.add("live"); return t; };
+    const hide = () => { if (!held) box.classList.remove("live"); };
+    const paint = () => { const p = v.duration ? v.currentTime / v.duration * 100 : 0; fill.style.width = p + "%"; knob.style.left = p + "%"; box.setAttribute("aria-valuetext", code(v.currentTime || 0)); };
+    box.onpointermove = (e) => { if (e.pointerType === "mouse" || held) { const t = show(e); if (held && t != null) v.currentTime = t; } };
+    box.onpointerleave = hide;
+    box.onpointerdown = (e) => { e.preventDefault(); held = true; box.setPointerCapture(e.pointerId); const t = show(e); if (t != null) v.currentTime = t; };
+    box.onpointerup = box.onpointercancel = (e) => { held = false; if (e.pointerType !== "mouse") box.classList.remove("live"); };
+    box.onkeydown = (e) => { const k = { ArrowLeft: -1 / fps, ArrowRight: 1 / fps, PageDown: -1, PageUp: 1 }[e.key]; if (k && v.duration) { e.preventDefault(); v.pause(); v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + k)); } };
+    for (const n of ["timeupdate", "seeked", "loadedmetadata", "durationchange"]) v.addEventListener(n, paint);
+    v.addEventListener("loadstart", () => { if (ghost) { ghost.src = v.currentSrc || v.src; } });
+    return box; };
+  return { hero, ring, chart, scrub };
 })();
 </script>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -904,7 +940,7 @@ const PAGES={
   const mine=v.notes.map(n=>{const q=n.key==='ALL'&&RVRE.exec(n.text);return q&&q[1]===f.name?{...n,t:+q[2]*60+ +q[3],words:q[4]}:null}).filter(Boolean).sort((a,b)=>a.t-b.t);
   const g=el('div','edg'),left=el('div'),right=el('div','edr'),vd=el('video'),bar=el('div','edbar');vd.controls=true;vd.preload='metadata';vd.playsInline=true;vd.src=f.url;vd.setAttribute('aria-label',nice(f.name));bar.setAttribute('aria-hidden','true');
   const dots=()=>{bar.replaceChildren();if(!vd.duration)return;for(const n of mine){const d=el('button','edm'+(n.done?' ok':''));d.style.left=Math.min(100,n.t/vd.duration*100)+'%';d.title=tm(n.t)+'  '+n.words;d.tabIndex=-1;d.onclick=()=>{vd.currentTime=n.t;vd.pause()};bar.append(d)}};
-  vd.addEventListener('loadedmetadata',()=>{if(PICK[tid+'/t'])vd.currentTime=PICK[tid+'/t'];dots()});add(left,vd,bar);
+  vd.addEventListener('loadedmetadata',()=>{if(PICK[tid+'/t'])vd.currentTime=PICK[tid+'/t'];dots()});add(left,vd,Look.scrub(vd,24),bar);
   const list=el('div','edc');add(right,el('h4',null,nice(f.name)),el('div','small',f.mb+' MB'),el('h4',null,'Comments ('+mine.length+')'),list);if(!mine.length)list.append(el('div','small','No comments on this video.'));
   for(const n of mine){const w=el('div','edn'),tb=el('button','edt',tm(n.t)),top=add(el('div','prod'),tb,bd(n.done?'Fixed':'Open',n.done?'b-done':'b-run'),el('span','small',n.at));tb.title='Jump to this moment';tb.onclick=()=>{vd.currentTime=n.t;vd.pause()};add(w,top,el('div','edx',n.words));if(!n.done){const y=el('button','x','remove');y.onclick=async()=>{await post('/api/unnote',{batch:r.folder,id:n.id});load(true)};w.append(y)}list.append(w)}
   const box=el('div','edw'),lab=el('label'),ta=field('textarea',tid,'Your comment','What should change here?'),sd=ibtn('btn main','play','Send comment');ta.id='rvta';lab.htmlFor='rvta';ta.rows=3;
