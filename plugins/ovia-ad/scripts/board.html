@@ -619,15 +619,18 @@ body:has(#batch:not([hidden])) main,body:has(.bh) main{padding-top:38px}
 
 /* Seek bar with frame preview (his ask 2026-12-19): hover, or press and drag on the phone */
 .scrub{position:relative;padding:14px 0 8px;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;outline:none}
-.scrub .st{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.14)}
-.scrub:hover .st,.scrub.live .st{height:8px;margin-top:-1px}
-.scrub .sf{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:#a98bfa}
-.scrub .sk{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.scrub .st{position:relative;height:4px;border-radius:2px;background:#3a3a40}
+.scrub .sb{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:#6e6e76}
+.scrub:hover .st,.scrub.live .st{height:6px;margin-top:-1px}
+.scrub .sf{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:#8b6cf6}
+.scrub .sk{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;border-radius:1px;background:#fff;box-shadow:0 0 3px rgba(0,0,0,.5)}
+.scrub .sh{position:absolute;top:-4px;bottom:-4px;width:1px;margin-left:-.5px;background:rgba(255,255,255,.9);display:none}
+.scrub.live .sh{display:block}
 .scrub:focus-visible .st{box-shadow:0 0 0 2px #8ab6ff}
-.scrub .tip{position:absolute;bottom:30px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:5}
+.scrub .tip{position:absolute;bottom:22px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:5}
 .scrub.live .tip{display:flex}
-.scrub .tip canvas{width:120px;border-radius:8px;border:2px solid rgba(255,255,255,.85);background:#000;box-shadow:0 6px 20px rgba(0,0,0,.45)}
-.scrub .tip .tc{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#fff;background:rgba(10,12,18,.88);padding:5px 9px;border-radius:999px;letter-spacing:.02em}
+.scrub .tip canvas{width:90px;height:160px;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:#000;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.scrub .tip .tc{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#fff;background:#1b1b20;border:1px solid rgba(255,255,255,.12);padding:5px 9px;border-radius:999px;letter-spacing:.02em}
 
 /* Frame stepping under the revision player (his ask 2026-12-19): big enough for a thumb */
 .fstep{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
@@ -637,6 +640,75 @@ body:has(#batch:not([hidden])) main,body:has(.bh) main{padding-top:38px}
 .edf{display:block;margin-top:8px;width:96px;border-radius:8px;border:1px solid rgba(255,255,255,.2);cursor:pointer}
 .vst figure .scrub,.vst figure .fstep{align-self:stretch;width:min(100%,420px);margin-left:auto;margin-right:auto}
 .vst figure .fstep{justify-content:center}
+
+/* the review player (his design 2026-12-19, laid out like the Frame.io review page) */
+dialog.rvp{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0b0b0d;color:#e9e9ee;font:14px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+dialog.rvp::backdrop{background:#000}
+.rvp button{font:inherit;color:inherit}
+.rv-top{display:flex;align-items:center;gap:10px;height:52px;flex:none;padding:0 12px;border-bottom:1px solid #1f1f24;background:#121215}
+.rv-crumb{flex:1;min-width:0;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;color:#9a9aa4}
+.rv-crumb .f{color:#fff;font-weight:600;overflow:hidden;text-overflow:ellipsis}.rv-crumb .sep{color:#55555e}
+.rv-nav{display:flex;align-items:center;gap:4px;color:#b5b5bd;font-variant-numeric:tabular-nums}
+.rv-ic{min-width:36px;height:36px;padding:0 8px;border-radius:8px;border:0;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+.rv-ic:hover{background:#24242a}.rv-ic:disabled{opacity:.3;cursor:default;background:none}.rv-ic.on{color:#a98bfa;background:#231d38}
+.rv-ic.lg{min-width:40px;font-size:15px}.rv-ic.sm{min-width:30px;height:30px;font-size:12px;font-weight:600;color:#b5b5bd}
+.rv-ic:focus-visible,.rv-sel:focus-visible,.rv-send:focus-visible,.rv-chip:focus-visible,.rv-tabs button:focus-visible{outline:2px solid #8ab6ff;outline-offset:1px}
+.rv-body{flex:1;min-height:0;display:flex}
+.rv-left{flex:1;min-width:0;display:flex;flex-direction:column;background:#050506}
+.rv-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:16px;cursor:pointer}
+.rv-stage video{height:100%;max-width:100%;aspect-ratio:9/16;object-fit:contain;background:#000;border-radius:4px}
+.rv-under{flex:none;padding:0 16px 10px;background:#0b0b0d;border-top:1px solid #17171b}
+.rv-under .scrub{padding:12px 0 8px}
+.rv-ctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.rv-l,.rv-r{display:flex;align-items:center;gap:4px}.rv-r{justify-content:flex-end}.rv-c{display:flex;align-items:center;gap:6px}
+.rv-sel{height:30px;padding:0 6px;border-radius:7px;border:1px solid #2a2a31;background:#17171b;color:#e9e9ee;font:inherit;font-size:13px;cursor:pointer}
+.rv-vol{width:80px;accent-color:#8b6cf6}
+.rv-tc{display:flex;align-items:center;gap:4px;height:36px;padding:0 6px 0 14px;border-radius:999px;background:#1b1b20;border:1px solid #2a2a31}
+.rv-tc span{font:600 16px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.03em;color:#fff;min-width:118px;text-align:center}
+.rv-tc .rv-sel{border:0;background:transparent;color:#9a9aa4;width:22px;padding:0;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#9a9aa4 50%),linear-gradient(135deg,#9a9aa4 50%,transparent 50%);background-position:8px 13px,13px 13px;background-size:5px 5px;background-repeat:no-repeat;color:transparent}
+.rv-tc .rv-sel option{color:#000}
+.rv-side{width:380px;flex:none;display:flex;flex-direction:column;min-height:0;background:#141417;border-left:1px solid #1f1f24}
+.rv-tabs{display:flex;gap:4px;padding:8px 12px 0;border-bottom:1px solid #1f1f24}
+.rv-tabs button{border:0;background:none;padding:10px 10px 11px;cursor:pointer;color:#8d8d96;font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
+.rv-tabs button.on{color:#fff;border-bottom-color:#8b6cf6}
+.rv-pane{flex:1;min-height:0;overflow:auto;padding:10px 12px}
+.rv-filter{display:flex;gap:6px;margin-bottom:10px}.rv-filter .rv-sel{flex:none}
+.rv-q{flex:1;min-width:0;height:30px;border-radius:7px;border:1px solid #2a2a31;background:#17171b;color:#e9e9ee;padding:0 9px;font:inherit;font-size:13px}
+.rv-intro{font-size:12px;color:#9fd4a8;background:#13231a;border-radius:8px;padding:7px 9px;margin-bottom:10px}
+.rv-list{display:flex;flex-direction:column;gap:6px}
+.rv-cm{display:flex;gap:10px;padding:9px;border-radius:10px;background:#1a1a1f;border:1px solid transparent}
+.rv-cm.go{cursor:pointer}.rv-cm.go:hover{background:#202026}.rv-cm.on{border-color:#8b6cf6;background:#1e1a2c}
+.rv-th{flex:none;width:45px;height:80px;border-radius:5px;overflow:hidden;background:#000;border:1px solid rgba(255,255,255,.15)}.rv-th img{width:100%;height:100%;object-fit:cover;display:block}.rv-th.none{background:#222228}
+.rv-tx{flex:1;min-width:0}.rv-hd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.rv-tcb{border:0;cursor:pointer;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7px;border-radius:6px;background:#f5c84b;color:#1a1400}
+.rv-hd .bd{font-size:11px}
+.rv-txt{white-space:pre-wrap;word-wrap:break-word;color:#ececf1}
+.rv-ref{height:54px;border-radius:5px;margin:6px 6px 0 0;border:1px solid #2a2a31}
+.rv-at{font-size:11px;color:#7c7c86;margin-top:5px}
+.rv-x{border:0;background:none;color:#ff8a8a;font-size:12px;padding:4px 0;cursor:pointer}
+.rv-empty{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:48px 16px;color:#7c7c86}.rv-empty b{color:#d4d4da;font-size:15px}
+.rv-dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:4px 0}.rv-dl dt{color:#7c7c86}.rv-dl dd{margin:0;word-break:break-all}
+.rv-comp{flex:none;padding:10px 12px 12px;border-top:1px solid #1f1f24;background:#141417}
+.rv-comp textarea{width:100%;box-sizing:border-box;resize:none;border-radius:10px;border:1px solid #2a2a31;background:#0f0f12;color:#fff;padding:10px;font:inherit}
+.rv-comp textarea:focus{outline:none;border-color:#8b6cf6}
+.rv-crow{display:flex;align-items:center;gap:6px;margin-top:8px}
+.rv-chip{border:0;cursor:pointer;font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:7px 9px;border-radius:7px;background:#f5c84b;color:#1a1400;margin-right:auto}
+.rv-send{width:40px;height:36px;border:0;border-radius:9px;background:#8b6cf6;color:#fff;cursor:pointer;font-size:16px}.rv-send:hover{background:#7a5af0}.rv-send:disabled{opacity:.5}
+.rv-tray{display:flex;flex-wrap:wrap;gap:6px}.rv-tray:not(:empty){margin-top:8px}.rv-tray span{position:relative}.rv-tray img{height:54px;border-radius:6px;display:block}
+.rv-tray button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:#333;color:#fff;cursor:pointer;font-size:12px;line-height:1}
+.rv-msg{font-size:12px;margin-top:6px;min-height:0}.rv-msg.ok{color:#9fd4a8}.rv-msg.err{color:#ff8a8a}
+@media (max-width:820px){
+ .rv-body{flex-direction:column;overflow:auto}
+ .rv-left{flex:none}.rv-stage{height:62dvh;flex:none;padding:8px}
+ .rv-side{width:auto;border-left:0;border-top:1px solid #1f1f24;flex:none;min-height:60dvh}
+ .rv-ctl{grid-template-columns:1fr;justify-items:center;gap:6px}.rv-l,.rv-r{justify-content:center}
+ .rv-vol{display:none}.rv-ic{min-width:44px;height:44px}.rv-ic.sm{min-width:44px;height:44px}
+ .rv-crumb span:first-child,.rv-crumb .sep{display:none}
+}
+@media (prefers-reduced-motion:reduce){.rvp *{transition:none!important}}
+.rvp .rv-chip,.rvp .rv-tcb{color:#1a1400}
+.rvp .rv-send{color:#fff}
+.rvp .rv-x{color:#ff8a8a}
 </style>
 <style id="team">
 .gap{margin-top:12px}.bh .ns{overflow-wrap:anywhere;min-width:0}.bh .t{min-width:0}.rv>span:first-child{flex:1;min-width:0}.rv .bd{flex:none}.card>input[type=text]{width:100%;max-width:none}.lf{margin-top:24px!important}.cmd{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--well);border-radius:16px;padding:8px 8px 8px 16px;margin:10px 0;max-width:640px}.cmd .ns{overflow-wrap:anywhere;min-width:0}
@@ -694,25 +766,25 @@ const Look = (() => {
   // A bar under a video: the frame and HH:MM:SS:FF show while the mouse is over it, or while a finger presses and drags (his ask 2026-12-19).
   // The frames come from a second, muted copy of the same video drawn on a canvas, never from the server.
   const scrub = (v, fps) => {
-    fps = fps || 24; const box = mk("div", "scrub"), track = mk("div", "st"), fill = mk("div", "sf"), knob = mk("div", "sk"), tip = mk("div", "tip"), cv = mk("canvas"), tc = mk("span", "tc");
-    track.append(fill, knob); tip.append(cv, tc); box.append(track, tip); box.setAttribute("role", "slider"); box.tabIndex = 0; box.setAttribute("aria-label", "Seek with frame preview");
-    const two = (n) => String(n).padStart(2, "0"), code = (t) => { const f = Math.floor(t * fps + 1e-6), s = Math.floor(f / fps); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60, f % fps].map(two).join(":"); };
+    fps = fps || 24; const box = mk("div", "scrub"), track = mk("div", "st"), buf = mk("div", "sb"), fill = mk("div", "sf"), head = mk("div", "sk"), tick = mk("div", "sh"), tip = mk("div", "tip"), cv = mk("canvas"), tc = mk("span", "tc");
+    track.append(buf, fill, tick, head); tip.append(cv, tc); box.append(track, tip); box.setAttribute("role", "slider"); box.tabIndex = 0; box.setAttribute("aria-label", "Seek with frame preview");
     let ghost = null, want = null, busy = false, held = false;
     const grab = () => { if (!ghost) { ghost = mk("video"); ghost.muted = true; ghost.playsInline = true; ghost.preload = "auto"; ghost.src = v.currentSrc || v.src;
-      ghost.onseeked = () => { const w = ghost.videoWidth || 9, h = ghost.videoHeight || 16; cv.width = 120; cv.height = Math.round(120 * h / w); try { cv.getContext("2d").drawImage(ghost, 0, 0, cv.width, cv.height); } catch (e) {} busy = false; if (want != null && Math.abs(want - ghost.currentTime) > .02) go(); };
+      ghost.onseeked = () => { cv.width = 90; cv.height = 160; const w = ghost.videoWidth || 9, h = ghost.videoHeight || 16, k = Math.max(90 / w, 160 / h); try { cv.getContext("2d").drawImage(ghost, (90 - w * k) / 2, (160 - h * k) / 2, w * k, h * k); } catch (e) {} busy = false; if (want != null && Math.abs(want - ghost.currentTime) > .02) go(); };
       ghost.onloadedmetadata = () => { if (want != null) go(); }; ghost.load(); } };
     const go = () => { if (!ghost || ghost.readyState < 1 || busy) return; busy = true; ghost.currentTime = Math.min(want, (ghost.duration || want) - .05); };
     const at = (e) => { const r = track.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
-    const show = (e) => { const d = v.duration; if (!d) return null; const p = at(e), t = p * d; grab(); want = t; go(); tc.textContent = code(t);
-      tip.style.left = Math.max(64, Math.min(box.clientWidth - 64, p * box.clientWidth)) + "px"; box.classList.add("live"); return t; };
+    const show = (e) => { const d = v.duration; if (!d) return null; const p = at(e), t = p * d; grab(); want = t; go(); tc.textContent = code(t, fps);
+      tip.style.left = Math.max(48, Math.min(box.clientWidth - 48, p * box.clientWidth)) + "px"; tick.style.left = p * 100 + "%"; box.classList.add("live"); return t; };
     const hide = () => { if (!held) box.classList.remove("live"); };
-    const paint = () => { const p = v.duration ? v.currentTime / v.duration * 100 : 0; fill.style.width = p + "%"; knob.style.left = p + "%"; box.setAttribute("aria-valuetext", code(v.currentTime || 0)); };
+    const paint = () => { const d = v.duration || 0, p = d ? v.currentTime / d * 100 : 0; fill.style.width = p + "%"; head.style.left = p + "%"; box.setAttribute("aria-valuetext", code(v.currentTime || 0, fps));
+      let b = 0; try { for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime + .5) b = Math.max(b, v.buffered.end(i)); } catch (e) {} buf.style.width = (d ? b / d * 100 : 0) + "%"; };
     box.onpointermove = (e) => { if (e.pointerType === "mouse" || held) { const t = show(e); if (held && t != null) v.currentTime = t; } };
     box.onpointerleave = hide;
     box.onpointerdown = (e) => { e.preventDefault(); held = true; box.setPointerCapture(e.pointerId); const t = show(e); if (t != null) v.currentTime = t; };
     box.onpointerup = box.onpointercancel = (e) => { held = false; if (e.pointerType !== "mouse") box.classList.remove("live"); };
-    box.onkeydown = (e) => { const k = { ArrowLeft: -1 / fps, ArrowRight: 1 / fps, PageDown: -1, PageUp: 1 }[e.key]; if (k && v.duration) { e.preventDefault(); v.pause(); v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + k)); } };
-    for (const n of ["timeupdate", "seeked", "loadedmetadata", "durationchange"]) v.addEventListener(n, paint);
+    box.onkeydown = (e) => { const k = { ArrowLeft: -1 / fps, ArrowRight: 1 / fps, PageDown: -1, PageUp: 1 }[e.key]; if (k && v.duration) { e.preventDefault(); e.stopPropagation(); v.pause(); v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + k)); } };
+    for (const n of ["timeupdate", "seeked", "loadedmetadata", "durationchange", "progress"]) v.addEventListener(n, paint);
     v.addEventListener("loadstart", () => { if (ghost) { ghost.src = v.currentSrc || v.src; } });
     return box; };
   // HH:MM:SS:FF of a time, and the frame boundary a paused video really shows
@@ -729,7 +801,86 @@ const Look = (() => {
     const paint = () => { tc.textContent = code(v.currentTime, fps); pp.textContent = v.paused ? "Play" : "Pause"; };
     for (const n of ["timeupdate", "seeked", "play", "pause", "loadedmetadata"]) v.addEventListener(n, paint); paint();
     row.append(b1, pp, b2, tc); row.step = step; return row; };
-  return { hero, ring, chart, scrub, code, snap, still, frames };
+
+  // The review player (his design 2026-12-19, laid out like the Frame.io review page; Frame.io's look is the reference only).
+  // o: { items:[{title, crumb, url, poster}], at, fps, data(it) -> {comments:[{id,t,tc,text,frame,images,status:[label,cls],at,answer,remove}], details:[[k,v]], intro},
+  //      upload(it, blob|File) -> name, thumb(it, name) -> url, send(it, {text,images,t,tc,frame}) -> {ok, msg, error}, close() }
+  const review = (o) => {
+    const fps = o.fps || 24, items = o.items; let i = o.at || 0, fmt = "frames", pics = [], filt = "all", sortBy = "time", q = "";
+    const dlg = mk("dialog", "rvp"), top = mk("header", "rv-top"), back = mk("button", "rv-ic", "‹"), crumb = mk("div", "rv-crumb"), nav = mk("div", "rv-nav"), pv = mk("button", "rv-ic", "‹"), cnt = mk("span"), nx = mk("button", "rv-ic", "›");
+    back.setAttribute("aria-label", "Close"); pv.setAttribute("aria-label", "Previous video"); nx.setAttribute("aria-label", "Next video"); nav.append(pv, cnt, nx); top.append(back, crumb, nav);
+    const body = mk("div", "rv-body"), left = mk("section", "rv-left"), stage = mk("div", "rv-stage"), v = mk("video"), under = mk("div", "rv-under"), ctl = mk("div", "rv-ctl");
+    v.playsInline = true; v.preload = "auto"; stage.append(v);
+    const L = mk("div", "rv-l"), C = mk("div", "rv-c"), R = mk("div", "rv-r");
+    const play = mk("button", "rv-ic lg", "▶"), loop = mk("button", "rv-ic", "⟲"), spd = mk("select", "rv-sel"), vol = mk("button", "rv-ic", "🔊"), vs = mk("input", "rv-vol");
+    play.setAttribute("aria-label", "Play"); loop.setAttribute("aria-label", "Loop"); loop.setAttribute("aria-pressed", "false"); vol.setAttribute("aria-label", "Mute"); vs.type = "range"; vs.min = 0; vs.max = 1; vs.step = .05; vs.value = 1; vs.setAttribute("aria-label", "Volume");
+    for (const r of [.5, .75, 1, 1.25, 1.5, 2]) { const op = mk("option", null, (r === 1 ? "1.0" : String(r)) + "x"); op.value = r; spd.append(op); } spd.value = 1; spd.setAttribute("aria-label", "Speed");
+    const fb = mk("button", "rv-ic sm", "‹1"), tcw = mk("div", "rv-tc"), tcv = mk("span"), tcs = mk("select", "rv-sel"), ff = mk("button", "rv-ic sm", "1›");
+    fb.setAttribute("aria-label", "One frame back"); ff.setAttribute("aria-label", "One frame forward"); fb.title = "One frame back (←)"; ff.title = "One frame forward (→)";
+    for (const [k, t] of [["frames", "Frames"], ["seconds", "Seconds"]]) { const op = mk("option", null, t); op.value = k; tcs.append(op); } tcs.setAttribute("aria-label", "Time format"); tcw.append(tcv, tcs);
+    const cc = mk("button", "rv-ic", "CC"), fs = mk("button", "rv-ic", "⛶"); cc.setAttribute("aria-label", "Captions"); fs.setAttribute("aria-label", "Full screen");
+    L.append(play, loop, spd, vol, vs); C.append(fb, tcw, ff); R.append(cc, fs); ctl.append(L, C, R);
+    const sc = scrub(v, fps); under.append(sc, ctl); left.append(stage, under);
+    const side = mk("aside", "rv-side"), tabs = mk("div", "rv-tabs"), t1 = mk("button", "on", "Comments"), t2 = mk("button", null, "Details"), pane = mk("div", "rv-pane"), comp = mk("div", "rv-comp");
+    t1.setAttribute("role", "tab"); t2.setAttribute("role", "tab"); tabs.setAttribute("role", "tablist"); tabs.append(t1, t2); side.append(tabs, pane, comp);
+    body.append(left, side); dlg.append(top, body); document.body.append(dlg);
+    const stamp = (t) => fmt === "frames" ? code(t, fps) : (t || 0).toFixed(2) + " s";
+    const step = (k) => { v.pause(); const f = Math.floor(v.currentTime * fps + 1e-6) + k; v.currentTime = Math.max(0, Math.min((v.duration || 1e9) - 1 / fps, (f + .5) / fps)); };
+    const paint = () => { tcv.textContent = stamp(v.currentTime); play.textContent = v.paused ? "▶" : "❚❚"; play.setAttribute("aria-label", v.paused ? "Play" : "Pause"); chip.textContent = code(v.currentTime, fps); };
+    play.onclick = () => v.paused ? v.play().catch(() => {}) : v.pause(); stage.onclick = play.onclick;
+    loop.onclick = () => { v.loop = !v.loop; loop.classList.toggle("on", v.loop); loop.setAttribute("aria-pressed", v.loop); };
+    spd.onchange = () => { v.playbackRate = +spd.value; }; vs.oninput = () => { v.volume = +vs.value; v.muted = v.volume === 0; vol.textContent = v.muted ? "🔇" : "🔊"; };
+    vol.onclick = () => { v.muted = !v.muted; vol.textContent = v.muted ? "🔇" : "🔊"; };
+    fb.onclick = () => step(-1); ff.onclick = () => step(1); tcs.onchange = () => { fmt = tcs.value; paint(); };
+    cc.onclick = () => { const tr = v.textTracks; if (!tr || !tr.length) return; const on = tr[0].mode !== "showing"; for (const x of tr) x.mode = on ? "showing" : "hidden"; cc.classList.toggle("on", on); };
+    fs.onclick = () => { const e = document.fullscreenElement; if (e) document.exitFullscreen(); else (stage.requestFullscreen ? stage.requestFullscreen() : v.webkitEnterFullscreen && v.webkitEnterFullscreen()); };
+    for (const n of ["timeupdate", "seeked", "play", "pause", "loadedmetadata"]) v.addEventListener(n, paint);
+    // comment box: a yellow chip that follows the playhead, the box, attach and send
+    const chip = mk("button", "rv-chip"), ta = mk("textarea"), tray = mk("div", "rv-tray"), fi = mk("input"), att = mk("button", "rv-ic", "📎"), snd = mk("button", "rv-send", "➤"), msg = mk("div", "rv-msg"), row = mk("div", "rv-crow");
+    chip.title = "The comment is pinned to this frame. Click to go back to it."; chip.onclick = () => v.pause(); ta.placeholder = "Leave your comment…"; ta.rows = 2; ta.setAttribute("aria-label", "Your comment");
+    fi.type = "file"; fi.accept = "image/png,image/jpeg"; fi.multiple = true; fi.hidden = true; att.setAttribute("aria-label", "Attach a reference picture"); att.title = "Attach a reference picture (or paste one into the box)"; snd.setAttribute("aria-label", "Send comment");
+    row.append(chip, att, snd); comp.append(ta, tray, row, msg, fi);
+    const drawTray = () => { tray.replaceChildren(...pics.map((p, k) => { const s = mk("span"), im = mk("img"), x = mk("button", null, "×"); im.src = p.url; im.alt = "Reference picture " + (k + 1); x.setAttribute("aria-label", "Remove picture"); x.onclick = () => { pics.splice(k, 1); drawTray(); }; s.append(im, x); return s; })); };
+    const addPics = async (fl) => { for (const f of fl) { if (!/^image\/(png|jpeg)$/.test(f.type)) continue; const nm = await o.upload(items[i], f); if (nm) pics.push({ name: nm, url: o.thumb(items[i], nm) }); else msg.textContent = "That picture was not saved."; } drawTray(); };
+    att.onclick = () => fi.click(); fi.onchange = () => { addPics([...fi.files]); fi.value = ""; };
+    ta.addEventListener("paste", (e) => { const fl = [...((e.clipboardData || {}).files || [])].filter((f) => f.type.startsWith("image/")); if (fl.length) { e.preventDefault(); addPics(fl); } });
+    ta.addEventListener("focus", () => v.pause());
+    snd.onclick = async () => { const text = ta.value.trim(); if (!text && !pics.length) { ta.focus(); return; } snd.disabled = true; v.pause(); const t = snap(v.currentTime, fps); let frame = "";
+      const bl = await still(v, 180); if (bl) frame = await o.upload(items[i], new File([bl], "frame_" + code(t, fps).replace(/:/g, "-") + ".jpg", { type: "image/jpeg" })) || "";
+      const r = await o.send(items[i], { text, images: pics.map((p) => p.name), t, tc: code(t, fps), frame }); snd.disabled = false;
+      if (!r || r.error) { msg.className = "rv-msg err"; msg.textContent = (r && r.error) || "The comment was not saved. Try again."; return; }
+      ta.value = ""; pics = []; drawTray(); msg.className = "rv-msg ok"; msg.textContent = r.msg || "Saved."; await list(); };
+    // the right panel
+    let cur = null;
+    const list = async () => { cur = await o.data(items[i]); if (t2.classList.contains("on")) return details(); pane.replaceChildren();
+      const bar = mk("div", "rv-filter"), fsel = mk("select", "rv-sel"), ssel = mk("select", "rv-sel"), qs = mk("input", "rv-q");
+      for (const [k, t] of [["all", "All comments"], ["open", "Open"], ["fixed", "Fixed"]]) { const op = mk("option", null, t); op.value = k; fsel.append(op); } fsel.value = filt; fsel.setAttribute("aria-label", "Which comments");
+      for (const [k, t] of [["time", "By timecode"], ["new", "Newest first"]]) { const op = mk("option", null, t); op.value = k; ssel.append(op); } ssel.value = sortBy; ssel.setAttribute("aria-label", "Sort");
+      qs.type = "search"; qs.placeholder = "Search"; qs.value = q; qs.setAttribute("aria-label", "Search comments");
+      fsel.onchange = () => { filt = fsel.value; list(); }; ssel.onchange = () => { sortBy = ssel.value; list(); }; qs.oninput = () => { q = qs.value; draw(); };
+      bar.append(fsel, ssel, qs); const box = mk("div", "rv-list"); pane.append(bar, box);
+      const draw = () => { box.replaceChildren(); let cs = (cur.comments || []).filter((c) => filt === "all" || (filt === "fixed") === /fixed/i.test(c.status[0])).filter((c) => !q || c.text.toLowerCase().includes(q.toLowerCase()));
+        cs = cs.sort((a, b) => sortBy === "time" ? (a.t ?? -1) - (b.t ?? -1) : String(b.at).localeCompare(String(a.at)));
+        if (!cs.length) { const e = mk("div", "rv-empty"); e.append(mk("b", null, (cur.comments || []).length ? "Nothing matches" : "No comments yet"), mk("span", null, "Pause on a frame and leave a comment below.")); box.append(e); return; }
+        for (const c of cs) { const r = mk("div", "rv-cm"), th = mk("div", "rv-th"), tx = mk("div", "rv-tx"), hd = mk("div", "rv-hd"), tb = mk("button", "rv-tcb", c.t != null ? (c.tc || code(c.t, fps)) : "Whole video");
+          if (c.frame) { const im = mk("img"); im.src = c.frame; im.alt = "Frame " + (c.tc || ""); im.loading = "lazy"; th.append(im); } else th.classList.add("none");
+          hd.append(tb, mk("span", "bd " + c.status[1], c.status[0])); tx.append(hd, mk("div", "rv-txt", c.text));
+          for (const u of c.images || []) { const a = mk("a"), im = mk("img", "rv-ref"); a.href = u; a.target = "_blank"; im.src = u; im.alt = "His reference picture"; a.append(im); tx.append(a); }
+          tx.append(mk("div", "rv-at", c.at + (c.answer ? " · Claude: " + c.answer : ""))); if (c.remove) { const x = mk("button", "rv-x", "Remove"); x.onclick = async (e) => { e.stopPropagation(); await c.remove(); list(); }; tx.append(x); }
+          r.append(th, tx); if (c.t != null) { r.classList.add("go"); r.onclick = (e) => { if (e.target.closest("a,.rv-x")) return; v.pause(); v.currentTime = (Math.floor(c.t * fps + 1e-6) + .5) / fps; box.querySelectorAll(".on").forEach((x) => x.classList.remove("on")); r.classList.add("on"); }; } box.append(r); } };
+      if (cur.intro) pane.prepend(mk("div", "rv-intro", cur.intro)); draw(); };
+    const details = () => { pane.replaceChildren(); const dl = mk("dl", "rv-dl"); for (const [k, x] of (cur && cur.details) || []) dl.append(mk("dt", null, k), mk("dd", null, x)); dl.append(mk("dt", null, "Length"), mk("dd", null, v.duration ? code(v.duration, fps) : "…"), mk("dt", null, "Size"), mk("dd", null, v.videoWidth ? v.videoWidth + " x " + v.videoHeight : "…")); pane.append(dl); };
+    t1.onclick = () => { t1.classList.add("on"); t2.classList.remove("on"); comp.hidden = false; list(); }; t2.onclick = () => { t2.classList.add("on"); t1.classList.remove("on"); comp.hidden = true; details(); };
+    const load = () => { const it = items[i]; crumb.replaceChildren(); (it.crumb || [it.title]).forEach((c, k) => { if (k) crumb.append(mk("span", "sep", "›")); crumb.append(mk("span", k ? "f" : null, c)); });
+      cnt.textContent = (i + 1) + " of " + items.length; pv.disabled = i === 0; nx.disabled = i === items.length - 1; v.src = it.url; if (it.poster) v.poster = it.poster; v.playbackRate = +spd.value; msg.textContent = ""; pics = []; drawTray(); ta.value = ""; list(); };
+    pv.onclick = () => { if (i > 0) { i--; load(); } }; nx.onclick = () => { if (i < items.length - 1) { i++; load(); } };
+    const shut = () => { v.pause(); v.removeAttribute("src"); v.load(); dlg.close(); dlg.remove(); if (o.close) o.close(); };
+    back.onclick = shut; dlg.addEventListener("cancel", (e) => { e.preventDefault(); shut(); });
+    dlg.addEventListener("keydown", (e) => { if (e.target.closest("textarea,input,select")) return;
+      if (e.key === " " || e.key === "k") { e.preventDefault(); play.onclick(); }
+      else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); if (e.shiftKey) (e.key === "ArrowLeft" ? pv : nx).onclick(); else step(e.key === "ArrowLeft" ? -1 : 1); } });
+    dlg.showModal(); load(); return dlg; };
+  return { hero, ring, chart, scrub, code, snap, still, frames, review };
 })();
 </script>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -969,7 +1120,16 @@ const PAGES={
   const box=el('div','edw'),lab=el('label'),ta=field('textarea',tid,'Your comment','What should change here?'),sd=ibtn('btn main','play','Send comment');ta.id='rvta';lab.htmlFor='rvta';ta.rows=3;
   const lt=()=>{PICK[tid+'/t']=vd.currentTime;lab.textContent='Comment at '+Look.code(vd.currentTime,24)+(vd.paused?'':' (pause on the frame to pin it)')};vd.addEventListener('pause',lt);vd.addEventListener('play',lt);lt();vd.addEventListener('timeupdate',lt);vd.addEventListener('seeked',lt);ta.addEventListener('focus',()=>vd.pause());
   sd.onclick=async()=>{const w=ta.value.trim();if(!w){ta.focus();return}sd.disabled=true;vd.pause();const at=Look.snap(vd.currentTime,24),im=[];const bl=await Look.still(vd,180);if(bl){const u=await sendFile('note',r.key,new File([bl],'frame_'+Look.code(at,24).replace(/:/g,'-')+'.jpg',{type:'image/jpeg'}));if(u&&!u.error&&u.name)im.push(u.name)}const x=await post('/api/note',{batch:r.folder,key:'ALL',text:'['+f.name+' at '+tm(at)+' | '+Look.code(at,24)+'] '+w,images:im});if(x.error){sd.disabled=false;e.textContent=x.error;return}ta.clear&&ta.clear();delete DRAFTS[tid];const y=await post('/api/start',{what:'fix',key:r.key});sayn.textContent=y.error?'Saved. Press Fix these to send it to Claude.':'Comment sent to the chat of this batch. It shows the cost there and waits for your yes.';load(true)};
-  add(box,lab,ta,sd,sayn,e);add(right,box);add(c,lp,add(g,left,right));add(m,fixLine(r))},
+  const urls={},op=ibtn('btn main','search','Open the review player');op.title='Big player with frame preview, frame steps and comments at the side';
+  op.onclick=()=>Look.review({at:F.indexOf(f),fps:24,items:F.map(x=>({name:x.name,crumb:[num(r),nice(x.name)],url:x.url})),
+   data:async(it)=>{await load(true);const row=H.rows.find(y=>y.key===r.key),vv=row&&row.view||v;PICK[id]=it.name;
+    const cs=(vv.notes||[]).map(n=>{const q=n.key==='ALL'&&RVRE.exec(n.text);if(!q||q[1]!==it.name)return null;const ims=n.images||[];return{id:n.id,t:RVT(q),tc:q[4]!=null?q[4]+':'+q[5]+':'+q[6]+':'+q[7]:'',text:q[8],frame:q[4]!=null&&ims[0]&&/frame_/.test(ims[0])?ims[0]:'',images:q[4]!=null&&ims[0]&&/frame_/.test(ims[0])?ims.slice(1):ims,status:n.done?['Fixed','b-done']:['Open','b-run'],at:n.at||'',remove:n.done?null:()=>post('/api/unnote',{batch:r.folder,id:n.id})}}).filter(Boolean);
+    const ff=F.find(y=>y.name===it.name)||{};return{comments:cs,details:[['Batch',num(r)],['File',it.name],['Size',(ff.mb||'?')+' MB']]}},
+   upload:async(it,file)=>{const u=await sendFile('note',r.key,file);if(u&&!u.error&&u.name){urls[u.name]=u.url;return u.name}return''},
+   thumb:(it,nm)=>urls[nm]||'',
+   send:async(it,c)=>{const x=await post('/api/note',{batch:r.folder,key:'ALL',text:'['+it.name+' at '+tm(c.t)+' | '+c.tc+'] '+c.text,images:[c.frame,...c.images].filter(Boolean)});if(x.error)return{error:x.error};const y=await post('/api/start',{what:'fix',key:r.key});return{ok:1,msg:y.error?'Saved. Press Fix these to send it to Claude.':'Comment sent to the chat of this batch. It shows the cost there and waits for your yes.'}},
+   close:()=>load(true)});
+  add(box,lab,ta,sd,sayn,e);add(right,box);add(c,lp,add(el('div','tools'),op),add(g,left,right));add(m,fixLine(r))},
  final(m,r){const X=r.more,c=card(h3('film','Your finished videos'),el('p','small','Add the videos you edited, the way they should launch. They stay on this computer.')),f=el('input'),e=errBox(),sayn=el('div','small');f.type='file';f.accept='video/mp4,video/quicktime,image/*';f.multiple=true;f.setAttribute('aria-label','Add finished videos');f.onchange=async()=>{let n=0;for(const x of f.files){sayn.textContent='Adding '+(++n)+' of '+f.files.length+': '+x.name;const y=await sendFile('final',r.key,x);if(y.error){e.textContent=y.error;break}}sayn.textContent='';if(!e.textContent)load(true)};add(c,f,sayn,e);
   for(const x of X.final){const film=/\.(mp4|mov|m4v|webm)$/i.test(x.name),g=el(film?'video':'img');g.src=x.url+(film?'#t=0.1':'');if(film){g.controls=true;g.preload='metadata'}else g.alt=x.name;c.append(add(el('div','fl'),g,add(el('div','fli'),el('div','fln',x.name),el('div','small',x.mb+' MB'),gone(r,'final',x))))}m.append(c);
   const go1=H.launch&&r.ad&&role(r)==='editor',d=card(h3('send','Frame.io')),b=ibtn('btn main','check',X.ready.length?'Make the folder again':'Get the folder ready'),e2=errBox();b.disabled=!X.final.length||!X.scheme;b.onclick=async()=>{const y=await post('/api/ready',{key:r.key});if(y.error){e2.textContent=y.error;return}load(true)};add(d,el('p','small',go1&&X.scheme?'Press Ready to launch below. Claude names your videos, uploads them, checks they are really there and sets Asana.':X.scheme?'Makes one folder with the naming scheme, with your videos inside as -v1, -v2 and so on, in the order above.':'This batch has no naming scheme in Asana yet.'));if(X.ready.length&&!go1){add(d,cmd(X.scheme),...X.ready.map(n=>el('div','ns',n)),el('p','small gap','Drag this folder into the team\'s project in Frame.io. Then set the batch to Ready For Launch in Asana yourself: that is what starts spending ad money.'))}
