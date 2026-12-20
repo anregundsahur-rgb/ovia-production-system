@@ -490,10 +490,16 @@ class H(BaseHTTPRequestHandler):
                 if d["mark"]: m[d["key"]] = {"mark": d["mark"], "at": time.strftime("%Y-%m-%d")}
                 write("board.json", me)
             return self.send({"ok": 1})
-        if self.path not in ("/api/note", "/api/unnote") or d.get("batch") not in batches(): return self.send({"error": "no such ad"}, code=404)
+        if self.path not in ("/api/note", "/api/unnote", "/api/renote") or d.get("batch") not in batches(): return self.send({"error": "no such ad"}, code=404)
         c = ovia.db()
         try:
-            if self.path == "/api/unnote": c.execute("DELETE FROM notes WHERE id=? AND batch=? AND done=0", (d.get("id"), d["batch"])); return self.send({"ok": 1})
+            if self.path == "/api/unnote":      # any note can be deleted; an open one then never reaches Claude
+                c.execute("DELETE FROM notes WHERE id=? AND batch=?", (d.get("id"), d["batch"])); return self.send({"ok": 1, "msg": "Comment deleted. Claude will not act on it."})
+            if self.path == "/api/renote":      # change the words of an open note
+                text = str(d.get("text", "")).strip()[:2000]
+                if not text: return self.send({"error": "Write the comment first."}, code=400)
+                n = c.execute("UPDATE notes SET text=? WHERE id=? AND batch=? AND done=0", (text, d.get("id"), d["batch"])).rowcount
+                return self.send({"ok": 1, "msg": "Comment changed."} if n else {"error": "That comment is gone or already fixed."}, code=200 if n else 404)
             text, b = str(d.get("text", "")).strip()[:2000], ovia.load(d["batch"])
             if not text: return self.send({"error": "Write your note first."}, code=400)
             if d.get("key") not in ["ALL"] + [x["key"] for x in b["cast"] + b["takes"] + b["narration"]]: return self.send({"error": "no such clip"}, code=400)

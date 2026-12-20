@@ -709,6 +709,15 @@ dialog.rvp::backdrop{background:#000}
 .rvp .rv-chip,.rvp .rv-tcb{color:#1a1400}
 .rvp .rv-send{color:#fff}
 .rvp .rv-x{color:#ff8a8a}
+.rv-acts{margin-left:auto;display:flex;gap:2px;opacity:0;transition:opacity .15s}
+.rv-cm:hover .rv-acts,.rv-cm:focus-within .rv-acts{opacity:1}
+@media (hover:none){.rv-acts{opacity:1}}
+.rv-acts .rv-ic{min-width:26px;height:26px;padding:0 4px;font-size:13px}
+.rv-undo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:#26222f;color:#ececf1;font-size:13px}
+.rv-undo button{border:0;background:none;color:#b9a6ff;font-weight:600;cursor:pointer;padding:4px 6px}
+.rv-edit{width:100%;box-sizing:border-box;background:#121216;color:#ececf1;border:1px solid #8b6cf6;border-radius:8px;padding:6px 8px;font:inherit;resize:vertical}
+.rv-edrow{display:flex;gap:6px;margin-top:6px}
+.rv-edrow .rv-sv{width:auto;padding:0 12px;height:28px;font-size:13px}
 .rv-kh{position:absolute;right:0;bottom:44px;display:grid;grid-template-columns:auto auto;gap:6px 12px;align-items:center;padding:12px 14px;border-radius:10px;background:#1b1b20;border:1px solid #2a2a31;box-shadow:0 10px 30px rgba(0,0,0,.5);white-space:nowrap;z-index:5;font-size:13px}
 .rv-kh[hidden]{display:none}
 .rv-kh kbd{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7px;border-radius:5px;background:#2a2a31;color:#fff;justify-self:end}
@@ -808,7 +817,7 @@ const Look = (() => {
     row.append(b1, pp, b2, tc); row.step = step; return row; };
 
   // The review player (his design 2026-12-19, laid out like the Frame.io review page; Frame.io's look is the reference only).
-  // o: { items:[{title, crumb, url, poster}], at, fps, data(it) -> {comments:[{id,t,tc,text,frame,images,status:[label,cls],at,answer,remove}], details:[[k,v]], intro},
+  // o: { items:[{title, crumb, url, poster}], at, fps, data(it) -> {comments:[{id,t,tc,text,frame,images,status:[label,cls],at,answer,remove()->{error?,msg?},edit(text)->{error?,msg?}}], details:[[k,v]], intro},
   //      upload(it, blob|File) -> name, thumb(it, name) -> url, send(it, {text,images,t,tc,frame}) -> {ok, msg, error}, close() }
   const review = (o) => {
     const fps = o.fps || 24, items = o.items; let i = o.at || 0, fmt = "frames", pics = [], filt = "all", sortBy = "time", q = "";
@@ -860,7 +869,8 @@ const Look = (() => {
       if (!r || r.error) { msg.className = "rv-msg err"; msg.textContent = (r && r.error) || "The comment was not saved. Try again."; return; }
       ta.value = ""; pics = []; drawTray(); msg.className = "rv-msg ok"; msg.textContent = r.msg || "Saved."; await list(); };
     // the right panel
-    let cur = null;
+    let cur = null, gone = null;
+    const flush = async () => { if (!gone) return; const g = gone; gone = null; clearTimeout(g.timer); const res = await g.c.remove(); if (res && res.error) { msg.className = "rv-msg err"; msg.textContent = res.error; } else if (res && res.msg) { msg.className = "rv-msg ok"; msg.textContent = res.msg; } if (dlg.isConnected) list(); };
     const list = async () => { cur = await o.data(items[i]); if (t2.classList.contains("on")) return details(); pane.replaceChildren();
       const bar = mk("div", "rv-filter"), fsel = mk("select", "rv-sel"), ssel = mk("select", "rv-sel"), qs = mk("input", "rv-q");
       for (const [k, t] of [["all", "All comments"], ["open", "Open"], ["fixed", "Fixed"]]) { const op = mk("option", null, t); op.value = k; fsel.append(op); } fsel.value = filt; fsel.setAttribute("aria-label", "Which comments");
@@ -868,22 +878,33 @@ const Look = (() => {
       qs.type = "search"; qs.placeholder = "Search"; qs.value = q; qs.setAttribute("aria-label", "Search comments");
       fsel.onchange = () => { filt = fsel.value; list(); }; ssel.onchange = () => { sortBy = ssel.value; list(); }; qs.oninput = () => { q = qs.value; draw(); };
       bar.append(fsel, ssel, qs); const box = mk("div", "rv-list"); pane.append(bar, box);
-      const draw = () => { box.replaceChildren(); let cs = (cur.comments || []).filter((c) => filt === "all" || (filt === "fixed") === /fixed/i.test(c.status[0])).filter((c) => !q || c.text.toLowerCase().includes(q.toLowerCase()));
+      const draw = () => { box.replaceChildren(); let cs = (cur.comments || []).filter((c) => !gone || c.id !== gone.c.id).filter((c) => filt === "all" || (filt === "fixed") === /fixed/i.test(c.status[0])).filter((c) => !q || c.text.toLowerCase().includes(q.toLowerCase()));
         cs = cs.sort((a, b) => sortBy === "time" ? (a.t ?? -1) - (b.t ?? -1) : String(b.at).localeCompare(String(a.at)));
         if (!cs.length) { const e = mk("div", "rv-empty"); e.append(mk("b", null, (cur.comments || []).length ? "Nothing matches" : "No comments yet"), mk("span", null, "Pause on a frame and leave a comment below.")); box.append(e); return; }
         for (const c of cs) { const r = mk("div", "rv-cm"), th = mk("div", "rv-th"), tx = mk("div", "rv-tx"), hd = mk("div", "rv-hd"), tb = mk("button", "rv-tcb", c.t != null ? (c.tc || code(c.t, fps)) : "Whole video");
           if (c.frame) { const im = mk("img"); im.src = c.frame; im.alt = "Frame " + (c.tc || ""); im.loading = "lazy"; th.append(im); } else th.classList.add("none");
           hd.append(tb, mk("span", "bd " + c.status[1], c.status[0])); tx.append(hd, mk("div", "rv-txt", c.text));
           for (const u of c.images || []) { const a = mk("a"), im = mk("img", "rv-ref"); a.href = u; a.target = "_blank"; im.src = u; im.alt = "His reference picture"; a.append(im); tx.append(a); }
-          tx.append(mk("div", "rv-at", c.at + (c.answer ? " · Claude: " + c.answer : ""))); if (c.remove) { const x = mk("button", "rv-x", "Remove"); x.onclick = async (e) => { e.stopPropagation(); await c.remove(); list(); }; tx.append(x); }
-          r.append(th, tx); if (c.t != null) { r.classList.add("go"); r.onclick = (e) => { if (e.target.closest("a,.rv-x")) return; v.pause(); v.currentTime = (Math.floor(c.t * fps + 1e-6) + .5) / fps; box.querySelectorAll(".on").forEach((x) => x.classList.remove("on")); r.classList.add("on"); }; } box.append(r); } };
+          tx.append(mk("div", "rv-at", c.at + (c.answer ? " · Claude: " + c.answer : "")));
+          // edit and delete (his ask 2026-12-20 "add delete comment bro"): icons on hover, delete has 5 s to undo
+          const acts = mk("div", "rv-acts");
+          if (c.edit) { const ed = mk("button", "rv-ic sm rv-ed", "✎"); ed.title = "Edit the comment"; ed.setAttribute("aria-label", "Edit the comment"); acts.append(ed);
+            ed.onclick = (e) => { e.stopPropagation(); const old = tx.querySelector(".rv-txt"), box2 = mk("textarea", "rv-edit"), sv = mk("button", "rv-send rv-sv", "Save"), cn = mk("button", "rv-ic sm", "Cancel"), w = mk("div", "rv-edrow"); box2.value = c.text; box2.rows = 3; box2.setAttribute("aria-label", "Edit the comment");
+              w.append(sv, cn); old.replaceWith(box2); box2.after(w); acts.hidden = true; box2.focus(); box2.onclick = (ev) => ev.stopPropagation(); w.onclick = (ev) => ev.stopPropagation();
+              cn.onclick = () => draw(); box2.onkeydown = (ev) => { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); draw(); } else if (ev.key === "Enter" && (ev.metaKey || ev.ctrlKey)) sv.onclick(); };
+              sv.onclick = async () => { const t = box2.value.trim(); if (!t || t === c.text) return draw(); sv.disabled = true; const res = await c.edit(t); if (res && res.error) { sv.disabled = false; msg.className = "rv-msg err"; msg.textContent = res.error; return; } msg.className = "rv-msg ok"; msg.textContent = (res && res.msg) || "Comment changed."; list(); }; }; }
+          if (c.remove) { const x = mk("button", "rv-ic sm rv-x", "🗑"); x.title = "Delete the comment"; x.setAttribute("aria-label", "Delete the comment"); acts.append(x);
+            x.onclick = (e) => { e.stopPropagation(); flush(); const u = mk("div", "rv-undo"), ub = mk("button", null, "Undo"); u.append(mk("span", null, "Comment deleted."), ub); r.replaceWith(u);
+              gone = { c, timer: setTimeout(flush, 5000) }; ub.onclick = () => { clearTimeout(gone.timer); gone = null; draw(); }; }; }
+          if (acts.childNodes.length) hd.append(acts);
+          r.append(th, tx); if (c.t != null) { r.classList.add("go"); r.onclick = (e) => { if (e.target.closest("a,.rv-acts,.rv-edit,.rv-edrow")) return; v.pause(); v.currentTime = (Math.floor(c.t * fps + 1e-6) + .5) / fps; box.querySelectorAll(".on").forEach((x) => x.classList.remove("on")); r.classList.add("on"); }; } box.append(r); } };
       if (cur.intro) pane.prepend(mk("div", "rv-intro", cur.intro)); draw(); };
     const details = () => { pane.replaceChildren(); const dl = mk("dl", "rv-dl"); for (const [k, x] of (cur && cur.details) || []) dl.append(mk("dt", null, k), mk("dd", null, x)); dl.append(mk("dt", null, "Length"), mk("dd", null, v.duration ? code(v.duration, fps) : "…"), mk("dt", null, "Size"), mk("dd", null, v.videoWidth ? v.videoWidth + " x " + v.videoHeight : "…")); pane.append(dl); };
     t1.onclick = () => { t1.classList.add("on"); t2.classList.remove("on"); comp.hidden = false; list(); }; t2.onclick = () => { t2.classList.add("on"); t1.classList.remove("on"); comp.hidden = true; details(); };
-    const load = () => { const it = items[i]; crumb.replaceChildren(); (it.crumb || [it.title]).forEach((c, k) => { if (k) crumb.append(mk("span", "sep", "›")); crumb.append(mk("span", k ? "f" : null, c)); });
+    const load = () => { flush(); const it = items[i]; crumb.replaceChildren(); (it.crumb || [it.title]).forEach((c, k) => { if (k) crumb.append(mk("span", "sep", "›")); crumb.append(mk("span", k ? "f" : null, c)); });
       cnt.textContent = (i + 1) + " of " + items.length; pv.disabled = i === 0; nx.disabled = i === items.length - 1; v.src = it.url; if (it.poster) v.poster = it.poster; v.playbackRate = +spd.value; msg.textContent = ""; pics = []; drawTray(); ta.value = ""; list(); };
     pv.onclick = () => { if (i > 0) { i--; load(); } }; nx.onclick = () => { if (i < items.length - 1) { i++; load(); } };
-    const shut = () => { document.removeEventListener("keydown", onKey, true); v.pause(); v.removeAttribute("src"); v.load(); dlg.close(); dlg.remove(); if (o.close) o.close(); };
+    const shut = () => { flush(); document.removeEventListener("keydown", onKey, true); v.pause(); v.removeAttribute("src"); v.load(); dlg.close(); dlg.remove(); if (o.close) o.close(); };
     back.onclick = shut; dlg.addEventListener("cancel", (e) => { e.preventDefault(); shut(); });
     const onKey = (e) => { if (!dlg.isConnected) return document.removeEventListener("keydown", onKey, true); if (e.target.closest && e.target.closest("textarea,input,select") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.target.closest("button") && e.key === " " && !e.target.closest(".rv-under,.rv-stage")) return;
@@ -1137,7 +1158,7 @@ const PAGES={
   const urls={},op=ibtn('btn main','search','Open the review player');op.title='Big player with frame preview, frame steps and comments at the side';
   op.onclick=()=>Look.review({at:F.indexOf(f),fps:24,items:F.map(x=>({name:x.name,crumb:[num(r),nice(x.name)],url:x.url})),
    data:async(it)=>{await load(true);const row=H.rows.find(y=>y.key===r.key),vv=row&&row.view||v;PICK[id]=it.name;
-    const cs=(vv.notes||[]).map(n=>{const q=n.key==='ALL'&&RVRE.exec(n.text);if(!q||q[1]!==it.name)return null;const ims=n.images||[];return{id:n.id,t:RVT(q),tc:q[4]!=null?q[4]+':'+q[5]+':'+q[6]+':'+q[7]:'',text:q[8],frame:q[4]!=null&&ims[0]&&/frame_/.test(ims[0])?ims[0]:'',images:q[4]!=null&&ims[0]&&/frame_/.test(ims[0])?ims.slice(1):ims,status:n.done?['Fixed','b-done']:['Open','b-run'],at:n.at||'',remove:n.done?null:()=>post('/api/unnote',{batch:r.folder,id:n.id})}}).filter(Boolean);
+    const cs=(vv.notes||[]).map(n=>{const q=n.key==='ALL'&&RVRE.exec(n.text);if(!q||q[1]!==it.name)return null;const ims=n.images||[];return{id:n.id,t:RVT(q),tc:q[4]!=null?q[4]+':'+q[5]+':'+q[6]+':'+q[7]:'',text:q[8],frame:q[4]!=null&&ims[0]&&/frame_/.test(ims[0])?ims[0]:'',images:q[4]!=null&&ims[0]&&/frame_/.test(ims[0])?ims.slice(1):ims,status:n.done?['Fixed','b-done']:['Open','b-run'],at:n.at||'',remove:async()=>{const y=await post('/api/unnote',{batch:r.folder,id:n.id});return y.error?{error:y.error}:{msg:y.msg}},edit:n.done?null:async(t)=>{const y=await post('/api/renote',{batch:r.folder,id:n.id,text:n.text.slice(0,n.text.length-q[8].length)+t});return y.error?{error:y.error}:{msg:y.msg}}}}).filter(Boolean);
     const ff=F.find(y=>y.name===it.name)||{};return{comments:cs,details:[['Batch',num(r)],['File',it.name],['Size',(ff.mb||'?')+' MB']]}},
    upload:async(it,file)=>{const u=await sendFile('note',r.key,file);if(u&&!u.error&&u.name){urls[u.name]=u.url;return u.name}return''},
    thumb:(it,nm)=>urls[nm]||'',
