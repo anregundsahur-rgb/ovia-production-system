@@ -54,6 +54,13 @@ def frames(p):
 def blur(f):      # 8x8 blocks: the layout of the picture, not its detail
     return f.reshape(H // 8, 8, W // 8, 8).mean(axis=(1, 3))
 
+def dup(p, i, noise=12, share=0.002):
+    """True when frame i repeats frame i-1 at full size: under 0.2% of the pixels differ by more than compression noise."""
+    r = subprocess.run([FF, "-v", "error", "-i", p, "-an", "-vf", "select='between(n\\,%d\\,%d)',format=gray" % (i - 1, i), "-fps_mode", "passthrough", "-f", "rawvideo", "-"], capture_output=True).stdout
+    if not r or len(r) % 2: return True      # cannot confirm: keep the fault
+    a = np.frombuffer(r, np.uint8).reshape(2, -1).astype(np.int16)
+    return float((np.abs(a[1] - a[0]) > noise).mean()) < share
+
 def check(p, plan=None):
     plan = plan or {}; fps, dur = probe(p); F = frames(p); n = len(F)
     if n < 2: return None, ["could not decode " + p]
@@ -113,7 +120,9 @@ def check(p, plan=None):
     for t in joins:
         k = int(round(t * fps))
         for i in range(max(1, k - 2), min(n, k + 3)):
-            if d[i] < SAME and i - 1 > 0 and d[i - 1] > 1.0: faults.append((i / fps, "join", "repeated frame at the hook-to-body join"))
+            # a join repeat is only a TRUE duplicate: a locked-off talking head barely moves in the small grey frames,
+            # so every candidate is confirmed on the full-size frames; a repeat changes almost no pixel past compression noise
+            if d[i] < SAME and i - 1 > 0 and d[i - 1] > 1.0 and dup(p, i): faults.append((i / fps, "join", "repeated frame at the hook-to-body join"))
     # 5. min shot (HARD LOCK 2026-12-20, "dont add a cut of less than 3 seconds clip", "All formats"): only OUR edit cuts count,
     #    so with a cuts.json the edges are its cuts + joins; without one the detected cuts are used (a long take's own fast cuts may then show)
     ms = float(plan["min_shot"]) if "min_shot" in plan else int(plan.get("min_frames", 20)) / fps      # HARD floor 20 frames
