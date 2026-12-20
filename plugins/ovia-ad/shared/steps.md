@@ -39,6 +39,8 @@ Then Asana, only for a batch that is a task assigned to this person: if its Stat
 
 **UGC pop-ups go on plain (lock).** In every UGC ad (talking head, hybrid, UGC), a pop-up PNG (photo, message bubble, card) sits on screen as it is: no drop shadow, no border or photo frame, no tilt.
 
+**UGC sound level.** Level each clip to -16 LUFS before joining; master the full ad to about -14 LUFS with a limiter.
+
 **Captions stay off faces and the product.** Captions and offer cards never sit over a face or over the product cup; move them up or down, or end them before that shot.
 
 **Render scripts spend credits only under a main guard.** Every script that calls the video or image API does it inside `if __name__ == "__main__":` and is never imported by another script, so loading it can never start a paid render.
