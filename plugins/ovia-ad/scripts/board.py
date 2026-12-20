@@ -402,6 +402,7 @@ class H(BaseHTTPRequestHandler):
             code = 206
         self.send_response(code); self.send_header("Content-Type", KINDS[p.suffix.lower()]); self.send_header("Content-Length", str(z - a + 1)); self.send_header("Accept-Ranges", "bytes"); self.send_header("X-Content-Type-Options", "nosniff")
         if code == 206: self.send_header("Content-Range", f"bytes {a}-{z}/{size}")
+        if "save=1" in self.path.split("?", 1)[-1].split("&"): self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(p.name))
         self.end_headers(); left = z - a + 1
         with open(p, "rb") as f:
             f.seek(a)

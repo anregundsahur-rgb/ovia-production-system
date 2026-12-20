@@ -650,7 +650,7 @@ dialog.rvp::backdrop{background:#000}
 .rv-crumb .f{color:#fff;font-weight:600;overflow:hidden;text-overflow:ellipsis}.rv-crumb .sep{color:#55555e}
 .rv-nav{display:flex;align-items:center;gap:4px;color:#b5b5bd;font-variant-numeric:tabular-nums}
 .rv-ic{min-width:36px;height:36px;padding:0 8px;border-radius:8px;border:0;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
-.rv-ic:hover{background:#24242a}.rv-ic:disabled{opacity:.3;cursor:default;background:none}.rv-ic.on{color:#a98bfa;background:#231d38}
+a.rv-ic{color:inherit;text-decoration:none}a.rv-ic[hidden]{display:none}.rv-ic:hover{background:#24242a}.rv-ic:disabled{opacity:.3;cursor:default;background:none}.rv-ic.on{color:#a98bfa;background:#231d38}
 .rv-ic.lg{min-width:40px;font-size:15px}.rv-ic.sm{min-width:30px;height:30px;font-size:12px;font-weight:600;color:#b5b5bd}
 .rv-ic:focus-visible,.rv-sel:focus-visible,.rv-send:focus-visible,.rv-chip:focus-visible,.rv-tabs button:focus-visible{outline:2px solid #8ab6ff;outline-offset:1px}
 .rv-body{flex:1;min-height:0;display:flex}
@@ -835,8 +835,8 @@ const Look = (() => {
     const keys = mk("button", "rv-ic rv-keys", "Keys"), kh = mk("div", "rv-kh"); keys.setAttribute("aria-expanded", "false"); keys.setAttribute("aria-label", "Keyboard keys");
     for (const [k, t] of [["Space", "Play / pause"], ["← →", "1 second back / forward"], ["Shift ← →", "5 frames"], [", .", "1 frame"], ["↑ ↓", "Previous / next video"]]) kh.append(mk("kbd", null, k), mk("span", null, t));
     kh.hidden = true; keys.onclick = (e) => { e.stopPropagation(); kh.hidden = !kh.hidden; keys.setAttribute("aria-expanded", !kh.hidden); };
-    const cc = mk("button", "rv-ic", "CC"), fs = mk("button", "rv-ic", "⛶"); cc.setAttribute("aria-label", "Captions"); fs.setAttribute("aria-label", "Full screen");
-    L.append(play, loop, spd, vol, vs); C.append(fb5, fb, tcw, ff, ff5); R.append(keys, cc, fs); R.style.position = "relative"; R.append(kh); ctl.append(L, C, R);
+    const cc = mk("button", "rv-ic", "CC"), fs = mk("button", "rv-ic", "⛶"), dl = mk("a", "rv-ic", "⬇"); cc.setAttribute("aria-label", "Captions"); dl.setAttribute("aria-label", "Download the original file"); dl.title = "Download the original file"; fs.setAttribute("aria-label", "Full screen");
+    L.append(play, loop, spd, vol, vs); C.append(fb5, fb, tcw, ff, ff5); R.append(keys, cc, dl, fs); R.style.position = "relative"; R.append(kh); ctl.append(L, C, R);
     const sc = scrub(v, fps); under.append(sc, ctl); left.append(stage, under);
     const side = mk("aside", "rv-side"), tabs = mk("div", "rv-tabs"), t1 = mk("button", "on", "Comments"), t2 = mk("button", null, "Details"), pane = mk("div", "rv-pane"), comp = mk("div", "rv-comp");
     t1.setAttribute("role", "tab"); t2.setAttribute("role", "tab"); tabs.setAttribute("role", "tablist"); tabs.append(t1, t2); side.append(tabs, pane, comp);
@@ -902,7 +902,7 @@ const Look = (() => {
     const details = () => { pane.replaceChildren(); const dl = mk("dl", "rv-dl"); for (const [k, x] of (cur && cur.details) || []) dl.append(mk("dt", null, k), mk("dd", null, x)); dl.append(mk("dt", null, "Length"), mk("dd", null, v.duration ? code(v.duration, fps) : "…"), mk("dt", null, "Size"), mk("dd", null, v.videoWidth ? v.videoWidth + " x " + v.videoHeight : "…")); pane.append(dl); };
     t1.onclick = () => { t1.classList.add("on"); t2.classList.remove("on"); comp.hidden = false; list(); }; t2.onclick = () => { t2.classList.add("on"); t1.classList.remove("on"); comp.hidden = true; details(); };
     const load = () => { flush(); const it = items[i]; crumb.replaceChildren(); (it.crumb || [it.title]).forEach((c, k) => { if (k) crumb.append(mk("span", "sep", "›")); crumb.append(mk("span", k ? "f" : null, c)); });
-      cnt.textContent = (i + 1) + " of " + items.length; pv.disabled = i === 0; nx.disabled = i === items.length - 1; v.src = it.url; if (it.poster) v.poster = it.poster; v.playbackRate = +spd.value; msg.textContent = ""; pics = []; drawTray(); ta.value = ""; list(); };
+      cnt.textContent = (i + 1) + " of " + items.length; pv.disabled = i === 0; nx.disabled = i === items.length - 1; v.src = it.url; { const u = it.download || (it.url ? it.url + (it.url.includes("?") ? "&" : "?") + "save=1" : ""); dl.hidden = !u; if (u) { dl.href = u; dl.download = it.filename || ""; } } if (it.poster) v.poster = it.poster; v.playbackRate = +spd.value; msg.textContent = ""; pics = []; drawTray(); ta.value = ""; list(); };
     pv.onclick = () => { if (i > 0) { i--; load(); } }; nx.onclick = () => { if (i < items.length - 1) { i++; load(); } };
     const shut = () => { flush(); document.removeEventListener("keydown", onKey, true); v.pause(); v.removeAttribute("src"); v.load(); dlg.close(); dlg.remove(); if (o.close) o.close(); };
     back.onclick = shut; dlg.addEventListener("cancel", (e) => { e.preventDefault(); shut(); });
@@ -1156,7 +1156,7 @@ const PAGES={
   const lt=()=>{PICK[tid+'/t']=vd.currentTime;lab.textContent='Comment at '+Look.code(vd.currentTime,24)+(vd.paused?'':' (pause on the frame to pin it)')};vd.addEventListener('pause',lt);vd.addEventListener('play',lt);lt();vd.addEventListener('timeupdate',lt);vd.addEventListener('seeked',lt);ta.addEventListener('focus',()=>vd.pause());
   sd.onclick=async()=>{const w=ta.value.trim();if(!w){ta.focus();return}sd.disabled=true;vd.pause();const at=Look.snap(vd.currentTime,24),im=[];const bl=await Look.still(vd,180);if(bl){const u=await sendFile('note',r.key,new File([bl],'frame_'+Look.code(at,24).replace(/:/g,'-')+'.jpg',{type:'image/jpeg'}));if(u&&!u.error&&u.name)im.push(u.name)}const x=await post('/api/note',{batch:r.folder,key:'ALL',text:'['+f.name+' at '+tm(at)+' | '+Look.code(at,24)+'] '+w,images:im});if(x.error){sd.disabled=false;e.textContent=x.error;return}ta.clear&&ta.clear();delete DRAFTS[tid];const y=await post('/api/start',{what:'fix',key:r.key});sayn.textContent=y.error?'Saved. Press Fix these to send it to Claude.':'Comment sent to the chat of this batch. It shows the cost there and waits for your yes.';load(true)};
   const urls={},op=ibtn('btn main','search','Open the review player');op.title='Big player with frame preview, frame steps and comments at the side';
-  op.onclick=()=>Look.review({at:F.indexOf(f),fps:24,items:F.map(x=>({name:x.name,crumb:[num(r),nice(x.name)],url:x.url})),
+  op.onclick=()=>Look.review({at:F.indexOf(f),fps:24,items:F.map(x=>({name:x.name,filename:x.name,crumb:[num(r),nice(x.name)],url:x.url})),
    data:async(it)=>{await load(true);const row=H.rows.find(y=>y.key===r.key),vv=row&&row.view||v;PICK[id]=it.name;
     const cs=(vv.notes||[]).map(n=>{const q=n.key==='ALL'&&RVRE.exec(n.text);if(!q||q[1]!==it.name)return null;const ims=n.images||[];return{id:n.id,t:RVT(q),tc:q[4]!=null?q[4]+':'+q[5]+':'+q[6]+':'+q[7]:'',text:q[8],frame:q[4]!=null&&ims[0]&&/frame_/.test(ims[0])?ims[0]:'',images:q[4]!=null&&ims[0]&&/frame_/.test(ims[0])?ims.slice(1):ims,status:n.done?['Fixed','b-done']:['Open','b-run'],at:n.at||'',remove:async()=>{const y=await post('/api/unnote',{batch:r.folder,id:n.id});return y.error?{error:y.error}:{msg:y.msg}},edit:n.done?null:async(t)=>{const y=await post('/api/renote',{batch:r.folder,id:n.id,text:n.text.slice(0,n.text.length-q[8].length)+t});return y.error?{error:y.error}:{msg:y.msg}}}}).filter(Boolean);
     const ff=F.find(y=>y.name===it.name)||{};return{comments:cs,details:[['Batch',num(r)],['File',it.name],['Size',(ff.mb||'?')+' MB']]}},
