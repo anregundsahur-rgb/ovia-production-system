@@ -2,7 +2,10 @@
 """captionsync: do the burned captions of a FINAL edited video sit on the words that are heard? Every format.
 Burned captions that drift off the spoken or sung words read as broken; this checks every block.
 
-    python3 scripts/captionsync.py <final.mp4> [<captions.json>] [--fix] [--tol 2] [--model small.en,medium.en] [--json]
+    python3 scripts/captionsync.py <final.mp4> [<captions.json>] [--fix] [--tol 2] [--voice stem.wav] [--model small.en,medium.en] [--json]
+--voice = the voice alone (vocal stem / dialogue track) in the video's time; default <final.mp4>.voice.wav when it exists, else the video.
+Starts are judged against the vocal-energy rise near each heard word (else the heard time); a start on silence or on the
+previous word's tail is a fault.
 
 captions.json (default <final.mp4>.captions.json), times in the FINAL video's time, one entry per caption block:
     [{"start": 1.25, "end": 2.10, "text": "short answer?"}, ...]      ([start, end, text] and [start, end] work too)
@@ -87,42 +90,98 @@ def edges(caps, runs, fps):
             c[key] = sum(ts) / len(ts); c[key[0] + "_w"] = got[0][1]
     return caps
 
-def check(p, caps_path=None, tol=2, models=MODELS, runs=None, fps=None):
-    caps_path = caps_path or p + ".captions.json"
-    if not os.path.isfile(caps_path): return None, [(0, "missing", "no captions file %s (write the blocks the build burns; [] if the ad has no captions)" % os.path.basename(caps_path))], []
-    return judge(p, load_caps(caps_path), tol, models, runs, fps)
+RISE_WIN = .25     # s: a vocal-energy rise this close to a word's time is where that word really starts
+LEGATO = 6        # frames: with no rise (a word sung or spoken straight on from the last) Whisper is trusted only this close to the script time
 
-def judge(p, caps, tol=2, models=MODELS, runs=None, fps=None):
-    """caps = [{start, end, text}] in the time of the media p (a video or a wav). Returns (info, faults, unsure)."""
+def envelope(path):
+    """10 ms RMS of the voice, with its loud (hi) and quiet (lo) levels taken from the track itself."""
+    import numpy as np
+    ff = os.path.join(HERE, "bin", "ffmpeg"); ff = ff if os.path.exists(ff) else "ffmpeg"
+    x = np.frombuffer(subprocess.run([ff, "-v", "error", "-i", path, "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], capture_output=True).stdout, "<f4")
+    if not len(x): return None
+    r = np.sqrt(np.convolve(x.astype(np.float64) ** 2, np.ones(160) / 160, "same")[::160]); p95 = float(np.percentile(r, 95)) or 1.0
+    return {"r": r, "hi": .2 * p95, "lo": .12 * p95}
+
+def rises(E, a, b):
+    """Times (s) in [a, b] where the voice comes up out of a quiet stretch (90 ms under lo, then over hi)."""
+    if not E: return []
+    r, hi, lo = E["r"], E["hi"], E["lo"]; out = []
+    for i in range(max(9, int(a * 100)), min(len(r) - 3, int(b * 100) + 1)):
+        if r[i] > hi and r[i - 1] <= hi and (r[i - 9:i] < lo).all(): out.append(i / 100)
+    return out
+
+def quiet(E, t, fps):
+    """True when the two frames from t on are silence (under lo)."""
+    if not E: return False
+    r = E["r"]; i, j = int(t * 100), int((t + 2 / fps) * 100) + 1
+    return i < len(r) and bool((r[i:j] < E["lo"]).all())
+
+def truth(c, E, prev_end, fps):
+    """Where the block's first word really starts: a vocal-energy rise near the caption time or the heard
+    time (frame exact) wins; with no rise (legato) the heard time counts only within LEGATO frames of the caption time;
+    otherwise the caption time stands (Whisper is too far off to judge it). Returns (time, how)."""
+    a0, a1 = c["start"], c["s_at"]; lo_, hi_ = min(a0, a1 if a1 is not None else a0), max(a0, a1 if a1 is not None else a0)
+    cs = [t for t in rises(E, lo_ - RISE_WIN, hi_ + RISE_WIN) if prev_end is None or t >= prev_end - .02]
+    if cs: return min(cs, key=lambda t: min(abs(t - a0), abs(t - a1) if a1 is not None else 9)), "rise"
+    if a1 is not None and abs(a1 - a0) * fps <= LEGATO: return a1, "heard"
+    return a0, "kept" if a1 is not None else "unheard"
+
+def check(p, caps_path=None, tol=2, models=MODELS, runs=None, fps=None, voice=None, E=None):
+    caps_path = caps_path or p + ".captions.json"; voice = voice or (p + ".voice.wav" if os.path.isfile(p + ".voice.wav") else None)
+    if not os.path.isfile(caps_path): return None, [(0, "missing", "no captions file %s (write the blocks the build burns; [] if the ad has no captions)" % os.path.basename(caps_path))], []
+    return judge(p, load_caps(caps_path), tol, models, runs, fps, voice, E)
+
+def judge(p, caps, tol=2, models=MODELS, runs=None, fps=None, voice=None, E=None):
+    """caps = [{start, end, text}] in the time of the media p (a video or a wav). voice = the voice alone (vocal stem or
+    dialogue track) in the same time, for the energy rises; default p itself. Returns (info, faults, unsure)."""
     fps = fps or fps_of(p)
-    if not caps: return {"fps": fps, "caps": [], "runs": []}, [], []
+    if not caps: return {"fps": fps, "caps": [], "runs": [], "E": None}, [], []
     runs = runs if runs is not None else [heard(p, m) for m in models]; edges(caps, runs, fps); faults, unsure = [], []
+    E = E if E is not None else envelope(voice or p)
+    for i, c in enumerate(caps): c["on"], c["how"] = truth(c, E, caps[i - 1]["e_at"] if i else None, fps)
     for i, c in enumerate(caps):
-        nxt = caps[i + 1] if i + 1 < len(caps) else None; name = c["text"][:40] or c.get("s_w") or c.get("e_w") or "block %d" % (i + 1)
+        nxt = caps[i + 1] if i + 1 < len(caps) else None; prv = caps[i - 1] if i else None; name = c["text"][:40] or c.get("s_w") or c.get("e_w") or "block %d" % (i + 1)
         for why, key in c["why"]: unsure.append((c["start"] if key == "s_at" else c["end"], "start" if key == "s_at" else "end", "\"%s\": %s" % (name, why)))
-        if c["s_at"] is not None and round(abs(c["start"] - c["s_at"]) * fps) > tol and not (c["start"] < .5 / fps and c["start"] < c["s_at"]):      # text on frame 0 is the thumbnail: it may come up before its word
-            d = (c["start"] - c["s_at"]) * fps; faults.append((c["start"], "start", "\"%s\" shows %d frames %s \"%s\" is said" % (name, round(abs(d)), "after" if d > 0 else "before", c["s_w"])))
+        if c["how"] == "kept": unsure.append((c["start"], "start", "\"%s\": legato, Whisper %d frames away, caption time kept" % (name, round(abs(c["s_at"] - c["start"]) * fps))))
+        thumb = c["start"] < .5 / fps      # text on frame 0 is the thumbnail: it may come up before its word
+        on = c["on"]
+        if c["how"] in ("rise", "heard") and round(abs(c["start"] - on) * fps) > tol and not (thumb and c["start"] < on):
+            d = (c["start"] - on) * fps; faults.append((c["start"], "start", "\"%s\" shows %d frames %s %s" % (name, round(abs(d)), "after" if d > 0 else "before", "the voice comes in" if c["how"] == "rise" else "\"%s\" is said" % c["s_w"])))
+        elif not thumb and quiet(E, c["start"], fps) and rises(E, c["start"], c["start"] + .5):
+            faults.append((c["start"], "start", "\"%s\" comes up on silence, %d frames before the voice" % (name, round((rises(E, c["start"], c["start"] + .5)[0] - c["start"]) * fps))))
+        elif not thumb and prv and prv["e_at"] is not None and round((prv["e_at"] - c["start"]) * fps) > tol and c["how"] != "rise":
+            faults.append((c["start"], "start", "\"%s\" comes up %d frames into the tail of \"%s\"" % (name, round((prv["e_at"] - c["start"]) * fps), prv["e_w"])))
         if c["e_at"] is None: continue
-        le = c["e_at"]
-        if round((le - c["end"]) * fps) > tol: faults.append((c["end"], "end", "\"%s\" goes %d frames before \"%s\" ends" % (name, round((le - c["end"]) * fps), c["e_w"])))
+        le = c["e_at"]; ns = nxt["on"] if nxt and nxt["how"] in ("rise", "heard") else None
+        if ns is not None: le = min(le, ns)      # the next block's real start bounds this one's last word
+        if round((le - c["end"]) * fps) > tol and abs(c["e_at"] - c["end"]) * fps <= 12: faults.append((c["end"], "end", "\"%s\" goes %d frames before \"%s\" ends" % (name, round((le - c["end"]) * fps), c["e_w"])))
         elif round((c["end"] - le) * fps) > tol:
-            ns = nxt["s_at"] if nxt else None
-            if ns is not None and round((c["end"] - ns) * fps) > tol: faults.append((c["end"], "end", "\"%s\" is still up %d frames into \"%s\"" % (name, round((c["end"] - ns) * fps), nxt["s_w"])))
-            elif c["end"] - le > HOLD and not (nxt and abs(nxt["start"] - c["end"]) <= T): faults.append((c["end"], "end", "\"%s\" hangs %.2f s after \"%s\"" % (name, c["end"] - le, c["e_w"])))
-    return {"fps": fps, "caps": caps, "runs": runs}, faults, unsure
+            if ns is not None and round((c["end"] - ns) * fps) > tol: faults.append((c["end"], "end", "\"%s\" is still up %d frames into the next line" % (name, round((c["end"] - ns) * fps))))
+            elif c["end"] - le > HOLD and not (nxt and round(abs(nxt["start"] - c["end"]) * fps) <= tol): faults.append((c["end"], "end", "\"%s\" hangs %.2f s after \"%s\"" % (name, c["end"] - le, c["e_w"])))
+    return {"fps": fps, "caps": caps, "runs": runs, "E": E}, faults, unsure
 
 def retime(info):
-    """Retime from the edges both models agree on; an unsure edge moves with the other edge of its block, or stays."""
-    new = []
-    for c in info["caps"]:
-        s, e = c["s_at"], c["e_at"]
-        if s is None and e is not None: s = c["start"] + (e - c["end"])
-        if e is None and s is not None: e = c["end"] + (s - c["start"])
-        new.append({"start": s if s is not None else c["start"], "end": e if e is not None else c["end"], "text": c["text"]})
-    for a, b in zip(new, new[1:]):      # hold through short pauses up to the next block, never overlap it
-        if b["start"] - a["end"] <= HOLD: a["end"] = b["start"]
-        a["end"] = min(a["end"], b["start"])
-    for x in new: x["start"], x["end"] = round(max(0, x["start"]), 3), round(max(x["start"] + 0.04, x["end"]), 3)
+    """Start: a vocal-energy rise near the script time or the heard time wins (frame exact);
+    with no rise (legato) the heard time is used only within LEGATO frames of the script time, else the script time.
+    Never on silence, never on the tail of the previous block's last word. End: the heard end when within 12 frames of
+    the script end, else the script end; held through short pauses, never over the next block, at least 0.4 s."""
+    fps, E, caps = info["fps"], info.get("E"), info["caps"]; new = []
+    for i, c in enumerate(caps):
+        a0 = c["start"]; prev_end = caps[i - 1]["e_at"] if i else None
+        s = a0 if a0 < .5 / fps else truth(c, E, prev_end, fps)[0]      # thumbnail text stays on frame 0
+        if a0 >= .5 / fps:
+            if prev_end is not None and s < prev_end: s = prev_end
+            if quiet(E, s, fps):
+                nx = rises(E, s, s + .5)
+                if nx: s = nx[0]
+        e = c["e_at"] if c["e_at"] is not None and abs(c["e_at"] - c["end"]) * fps <= 12 else c["end"]
+        if c["e_at"] is not None and e > c["e_at"] + HOLD: e = c["e_at"] + HOLD - .6 / fps      # never hang long after the last word
+        new.append({"start": round(s * fps) / fps, "end": e, "text": c["text"]})
+    for k, x in enumerate(new):
+        nxt = new[k + 1]["start"] if k + 1 < len(new) else 1e9
+        if nxt - x["end"] <= HOLD: x["end"] = nxt
+        x["end"] = round(min(max(x["end"], x["start"] + .4), nxt) * fps) / fps
+        x["start"], x["end"] = round(max(0, x["start"]), 3), round(x["end"], 3)
     return new
 
 def fix(p, caps_path, info):
@@ -131,16 +190,16 @@ def fix(p, caps_path, info):
     json.dump(new, open(caps_path, "w"), indent=1)
     return new
 
-def presync(media, blocks, fps=24, out=None, offset=0.0, tol=2, log=print):
+def presync(media, blocks, fps=24, out=None, offset=0.0, tol=2, log=print, voice=None):
     """For builders, BEFORE the burn: blocks = [[start, end, text], ...] in the time of media (the mixed audio or the
     uncaptioned video of exactly what gets captioned). Retimes the blocks onto the heard words (both models agree),
     keeps their order, count and text, and returns [[start, end, text], ...]. out = the final video's path: writes
     out + ".captions.json" with the returned times + offset (offset = where media starts in that video)."""
     caps = [{"start": float(b[0]), "end": float(b[1]), "text": str(b[2]) if len(b) > 2 else ""} for b in blocks]
-    info, faults, unsure = judge(media, [dict(c) for c in caps], tol, fps=fps)
+    info, faults, unsure = judge(media, [dict(c) for c in caps], tol, fps=fps, voice=voice)
     new = retime(info) if faults else [dict(c) for c in caps]
     if faults:
-        _, left, _ = judge(media, [dict(c) for c in new], tol, runs=info["runs"], fps=fps)
+        _, left, _ = judge(media, [dict(c) for c in new], tol, runs=info["runs"], fps=fps, E=info["E"])
         log("captionsync: %d caption edges were off and moved onto their words (%d blocks), %d unsure, %d still off" % (len(faults), len(caps), len(unsure), len(left)))
         for t, k, w in left[:8]: log("captionsync still off:", tc(t, fps), k, w)
     else: log("captionsync: %d captions already on their words, %d unsure" % (len(caps), len(unsure)))
@@ -157,12 +216,13 @@ def clean(final, tol=2):
 def main(a):
     if not a or a[0] in ("-h", "--help"): print(__doc__); return 2
     arg = lambda k, d=None: a[a.index(k) + 1] if k in a else d
-    pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] not in ("--tol", "--model"))]
+    pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] not in ("--tol", "--model", "--voice"))]
     p = os.path.abspath(pos[0]); cp = os.path.abspath(pos[1]) if len(pos) > 1 else p + ".captions.json"; tol = int(arg("--tol", 2)); model = arg("--model")
-    info, faults, unsure = check(p, cp, tol, tuple(model.split(",")) if model else MODELS)
+    voice = os.path.abspath(arg("--voice")) if arg("--voice") else None
+    info, faults, unsure = check(p, cp, tol, tuple(model.split(",")) if model else MODELS, voice=voice)
     if info and faults and "--fix" in a:
         fix(p, cp, info); print("Fixed %d blocks in %s (old file: *.before-sync.json). Rebuild the video with these times, then run this again." % (len(info["caps"]), cp))
-        info, faults, unsure = check(p, cp, tol, runs=info["runs"], fps=info["fps"])
+        info, faults, unsure = check(p, cp, tol, runs=info["runs"], fps=info["fps"], E=info["E"])
         print("Against the same audio the fixed times now give %d faults." % len(faults))
     fps = info["fps"] if info else 24
     if "--json" in a: print(json.dumps({"faults": [[tc(t, fps), k, w] for t, k, w in faults], "unsure": [[tc(t, fps), k, w] for t, k, w in unsure], "blocks": len(info["caps"]) if info else 0}))
