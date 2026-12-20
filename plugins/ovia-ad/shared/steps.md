@@ -32,6 +32,8 @@ Show the editor a short version: one line per take (what we see, who, how many s
 
 **Muse 2 sound stays dry.** Muse makes the picture and the sound from one prompt, so a UGC, talking-head or CTA prompt never asks for ambient sound (engine hum, window air, wind, room tone, street noise): Muse turns it into a steady hiss and rumble just under the voice that no EQ or mastering removes, and the voice sounds airy or underwater. The sound line is always: "dry, close phone mic, clean voice, no background noise". Render that person's voice-anchor take first, then give every other clip of them its audio as the voice sample (timbre only), so the voice never changes between hook and body. A part longer than 30 s is two takes, each rendered on its own with the same references, the first take's voice as the sample and only its own lines; never chain them with `previous_video`, which makes Muse say the first take's lines again and wastes the credits.
 
+**Notes to the main chat.** A batch chat sends the main chat a note only when the batch is delivered or blocked on the person's answer, never a progress note ("still rendering", "waiting on takes"): each note costs usage on both sides.
+
 **6. Deliver.** `join BATCH`. Send the body and each hook as separate files, each with its own label above it ("Body", "Hook 1"). Start with what it cost (`credits BATCH`). Say plainly that nobody has watched the takes yet; the editor is the reviewer.
 Then Asana, only for a batch that is a task assigned to this person: if its Status is Ready To Be Edited, set it to In Progress (they are editing now), read it back, and run `desk.py asana BATCH "In Progress"`. Any other status: change nothing. No Asana connector here: skip it.
 

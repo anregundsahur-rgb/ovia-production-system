@@ -26,7 +26,7 @@ Programs, run with whichever Python works here (`python3` on Mac, `py -3` or `py
 8. Run `desk next` in the background and say in one line that you are listening. It costs nothing while it waits and ends when they press something.
 
 ## When a press comes in
-`desk next` prints what to do. Do exactly that press, ask nothing you can decide, then run `desk next` in the background again.
+`desk next` prints what to do. Do exactly that press, ask nothing you can decide, then run `desk next` in the background again. This chat runs only on a press or a message: no timed watch loop (no wakeups, `/loop`, Monitor or cron) to check on batches.
 
 - **batch**, **fix** or **bonus**: follow its lines.
   - It has a chat: send the message there with `SendMessage`.
