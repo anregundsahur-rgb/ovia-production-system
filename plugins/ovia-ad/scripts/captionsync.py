@@ -16,6 +16,8 @@ loud/quiet levels taken from the 3 s around each spot, on a grid aligned to fram
 same audio always gives the same verdict. Faults: a start on silence, a start on the tail of the previous word, a start more
 than --tol frames from where the voice comes in after a gap; a start sung straight on (no onset near it) is held to its
 lyric time ("lyric" in the json, written by presync) within 4 frames. Ends are not judged.
+"eye_ok": "<reason>" on a block = checked by eye (a run-on block whose onset is a later word): accepted when either Whisper model hears its
+first word within 4 frames of the start, and listed as ACCEPTED BY EYE, never as a pass.
 --fix moves each start onto its voice onset (or its lyric time), keeps every text as written, saves the old file as *.before-sync.json and
 checks again. The video itself does not change: rebuild it from the fixed file, then run this again.
 Exit 0 = in sync, 1 = faults, 2 = usage. clean(final) is the gate the board's final check uses.
@@ -41,7 +43,7 @@ def norm(w): return re.sub(r"[^a-z0-9]", "", w.lower().replace("’", "'").repla
 def load_caps(path):
     d = json.load(open(path)); d = d.get("captions", d) if isinstance(d, dict) else d; out = []
     for x in d:
-        if isinstance(x, dict): out.append({"start": float(x["start"]), "end": float(x["end"]), "text": str(x.get("text") or ""), **({"lyric": float(x["lyric"])} if x.get("lyric") is not None else {})})
+        if isinstance(x, dict): out.append({"start": float(x["start"]), "end": float(x["end"]), "text": str(x.get("text") or ""), **({"lyric": float(x["lyric"])} if x.get("lyric") is not None else {}), **({"eye_ok": str(x["eye_ok"])} if x.get("eye_ok") else {})})
         else: out.append({"start": float(x[0]), "end": float(x[1]), "text": str(x[2]) if len(x) > 2 else ""})
     return sorted(out, key=lambda c: c["start"])
 
@@ -163,6 +165,14 @@ def judge(p, caps, tol=2, models=MODELS, runs=None, fps=None, voice=None, E=None
         elif how == "legato" and abs(d) > LEGATO_TOL: faults.append((c["start"], "start", "\"%s\" is %d frames %s its lyric time (sung straight on, no onset)" % (name, abs(d), "after" if d > 0 else "before")))
         elif how != "rise" and quiet(E, c["start"], fps): faults.append((c["start"], "start", "\"%s\" comes up on silence" % name))
         elif how == "none": unsure.append((c["start"], "start", "\"%s\": sung straight on, no lyric time to hold it to" % name))
+    eyed = {round(c["start"], 3): c for c in caps if c.get("eye_ok")}      # "eye_ok": reason (2026-12-20): a run-on block whose onset is a later word
+    if eyed and any(round(t, 3) in eyed for t, k, w in faults):
+        ws = [x for m in MODELS for x in heard(voice or p, m)]; keep = []      # either model; Whisper wanders 3-5 frames on sung words
+        for t, k, w in faults:
+            c = eyed.get(round(t, 3)); first = norm((c or {}).get("text", "").split()[0]) if c and c["text"].split() else ""
+            if c and any(norm(x["w"]) == first and round(abs(x["s"] - c["start"]) * fps) <= LEGATO_TOL for x in ws): unsure.append((t, "eye", "ACCEPTED BY EYE (not a pass): \"%s\": %s" % (c["text"][:40], c["eye_ok"])))
+            else: keep.append((t, k, w + (" (eye_ok given, but Whisper does not hear its first word within %d frames)" % LEGATO_TOL if c else "")))
+        faults = keep
     return {"fps": fps, "caps": caps, "runs": [], "E": E}, faults, unsure
 
 def retime(info):
@@ -230,7 +240,9 @@ def main(a):
     if "--json" in a: print(json.dumps({"faults": [[tc(t, fps), k, w] for t, k, w in faults], "unsure": [[tc(t, fps), k, w] for t, k, w in unsure], "blocks": len(info["caps"]) if info else 0}))
     else:
         for t, k, w in faults: print("FAULT", tc(t, fps), k, w)
-        for t, k, w in unsure[:20]: print("unsure", tc(t, fps), k, w)
+        for t, k, w in unsure:
+            if k == "eye": print("EYE", tc(t, fps), w)
+        for t, k, w in [u for u in unsure if u[1] != "eye"][:20]: print("unsure", tc(t, fps), k, w)
         print("%s: %d blocks, %d faults, %d unsure (tolerance %d frames)" % (os.path.basename(p), len(info["caps"]) if info else 0, len(faults), len(unsure), tol))
     return 1 if faults else 0
 
