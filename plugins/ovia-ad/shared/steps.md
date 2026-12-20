@@ -49,6 +49,14 @@ Then Asana, only for a batch that is a task assigned to this person: if its Stat
 
 **Edit size.** The raw body and hooks from `join` stay at 720x1280, as rendered. Every edited version made from them (body, hook, full ad, CTA) is exported at 1080x1920, scaled up: in Premiere, a 1080x1920 sequence with the clips scaled to fill it, square pixels. Before an edited video goes to Frame.io or Asana, check its size reads 1080x1920.
 
+**Hybrid UGC (voiceover over phone b-roll).**
+- The voiceover is made on ElevenLabs directly, as one continuous take of the whole script, never stitched from pieces.
+- Authority lines speak as a big company: made in a U.S. factory, in an FDA-registered facility. Never write "FDA approved".
+- The edit is sound-designed: background music plus sound effects, so it feels like educational content. A warning ad sounds like breaking news.
+- A hook hard-cuts into the body. No white flash or other transition between them.
+- A caption over b-roll has no black card behind it, and two captions never overlap.
+- A shipping shot is the product going into a brown cardboard box, never a mailer bag.
+
 **7. Fixes.** The editor names what is wrong, here or on the board. Run `notes BATCH` to read the notes from the board: show them the list with the cost and wait for their yes before any `fix`. A note on `ALL` is about the whole ad: ask which takes it means, and close it with `notes BATCH --done ID` when it is handled. Change only that prompt, run `fix BATCH KEY --note "their words"`, then `join` again. Fix only the takes they name. A picture that belongs to a note is printed under it: look at it first. The editor can also pick an earlier version on the page; `join` uses that one. A note that starts with `[FILE at M:SS]` or `[FILE at M:SS | HH:MM:SS:FF]` was written on the Review tab while watching that delivered video. The HH:MM:SS:FF part is the exact frame (24 fps) and the picture printed with the note is that frame: look at it first, then at the frames and words around that moment of that file, then fix the clip it sits in.
 
 **Several notes at once.** With two or more open notes, do not fix them one after another. After their yes, start one Agent worker for each clip that has notes, all in one message so they work at the same time, at most 10 at once. Notes on the same clip go to the same worker; two workers never get the same clip. A worker is a helper inside this chat, never a new chat. Each worker looks at the frames and the words of its clip, decides the smallest change that really fixes its notes, and writes the changed prompt for that clip only. It renders nothing and changes no other file, and answers with one line on what it changed. When all workers are back, run `fix BATCH KEY --note "their words"` for each changed clip (each clip is rendered once), then `join` once, and close each note. Say the whole cost before the first `fix`.
@@ -65,4 +73,5 @@ Then Asana, only for a batch that is a task assigned to this person: if its Stat
 - If a job shows `unsure`, Kie may already have made it. Ask the editor to look in their Kie log before any `fix`.
 - If the connection drops or a job shows `rendering`, run the same command again. It picks up the same job and never pays twice.
 - Never edit the finished clips: no trims, no intercuts, no captions, no music. The editor cuts.
+- **Never install or upgrade system tools from a batch.** No `brew install`, `brew upgrade` or the like while working on an ad: one such install broke ffmpeg for every batch at once. If a tool is missing or broken, stop and tell the editor.
 - **AI people are actors.** Never present one as a real customer. Remind the editor once, at delivery, to turn on the platform's AI label.
