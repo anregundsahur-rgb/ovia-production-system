@@ -16,6 +16,8 @@ inside their time. A block whose first or last word cannot be found is listed as
 --fix retimes the blocks from the word times, keeps every text as written, saves the old file as *.before-sync.json and
 checks again. The video itself does not change: rebuild it from the fixed file, then run this again.
 Exit 0 = in sync, 1 = faults, 2 = usage. clean(final) is the gate the board's final check uses.
+Builders: presync(media, [[start, end, text], ...], fps, out=final_path) BEFORE the burn retimes the blocks onto the
+heard words and writes final_path.captions.json.
 """
 import difflib, json, os, re, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -85,16 +87,20 @@ def edges(caps, runs, fps):
             c[key] = sum(ts) / len(ts); c[key[0] + "_w"] = got[0][1]
     return caps
 
-def check(p, caps_path=None, tol=2, models=MODELS, runs=None):
+def check(p, caps_path=None, tol=2, models=MODELS, runs=None, fps=None):
     caps_path = caps_path or p + ".captions.json"
     if not os.path.isfile(caps_path): return None, [(0, "missing", "no captions file %s (write the blocks the build burns; [] if the ad has no captions)" % os.path.basename(caps_path))], []
-    fps = fps_of(p); T = tol / fps; caps = load_caps(caps_path)
+    return judge(p, load_caps(caps_path), tol, models, runs, fps)
+
+def judge(p, caps, tol=2, models=MODELS, runs=None, fps=None):
+    """caps = [{start, end, text}] in the time of the media p (a video or a wav). Returns (info, faults, unsure)."""
+    fps = fps or fps_of(p)
     if not caps: return {"fps": fps, "caps": [], "runs": []}, [], []
     runs = runs if runs is not None else [heard(p, m) for m in models]; edges(caps, runs, fps); faults, unsure = [], []
     for i, c in enumerate(caps):
         nxt = caps[i + 1] if i + 1 < len(caps) else None; name = c["text"][:40] or c.get("s_w") or c.get("e_w") or "block %d" % (i + 1)
         for why, key in c["why"]: unsure.append((c["start"] if key == "s_at" else c["end"], "start" if key == "s_at" else "end", "\"%s\": %s" % (name, why)))
-        if c["s_at"] is not None and round(abs(c["start"] - c["s_at"]) * fps) > tol:
+        if c["s_at"] is not None and round(abs(c["start"] - c["s_at"]) * fps) > tol and not (c["start"] < .5 / fps and c["start"] < c["s_at"]):      # text on frame 0 is the thumbnail: it may come up before its word
             d = (c["start"] - c["s_at"]) * fps; faults.append((c["start"], "start", "\"%s\" shows %d frames %s \"%s\" is said" % (name, round(abs(d)), "after" if d > 0 else "before", c["s_w"])))
         if c["e_at"] is None: continue
         le = c["e_at"]
@@ -105,7 +111,7 @@ def check(p, caps_path=None, tol=2, models=MODELS, runs=None):
             elif c["end"] - le > HOLD and not (nxt and abs(nxt["start"] - c["end"]) <= T): faults.append((c["end"], "end", "\"%s\" hangs %.2f s after \"%s\"" % (name, c["end"] - le, c["e_w"])))
     return {"fps": fps, "caps": caps, "runs": runs}, faults, unsure
 
-def fix(p, caps_path, info):
+def retime(info):
     """Retime from the edges both models agree on; an unsure edge moves with the other edge of its block, or stays."""
     new = []
     for c in info["caps"]:
@@ -117,9 +123,30 @@ def fix(p, caps_path, info):
         if b["start"] - a["end"] <= HOLD: a["end"] = b["start"]
         a["end"] = min(a["end"], b["start"])
     for x in new: x["start"], x["end"] = round(max(0, x["start"]), 3), round(max(x["start"] + 0.04, x["end"]), 3)
+    return new
+
+def fix(p, caps_path, info):
+    new = retime(info)
     shutil.copy(caps_path, os.path.splitext(caps_path)[0] + ".before-sync.json")
     json.dump(new, open(caps_path, "w"), indent=1)
     return new
+
+def presync(media, blocks, fps=24, out=None, offset=0.0, tol=2, log=print):
+    """For builders, BEFORE the burn: blocks = [[start, end, text], ...] in the time of media (the mixed audio or the
+    uncaptioned video of exactly what gets captioned). Retimes the blocks onto the heard words (both models agree),
+    keeps their order, count and text, and returns [[start, end, text], ...]. out = the final video's path: writes
+    out + ".captions.json" with the returned times + offset (offset = where media starts in that video)."""
+    caps = [{"start": float(b[0]), "end": float(b[1]), "text": str(b[2]) if len(b) > 2 else ""} for b in blocks]
+    info, faults, unsure = judge(media, [dict(c) for c in caps], tol, fps=fps)
+    new = retime(info) if faults else [dict(c) for c in caps]
+    if faults:
+        _, left, _ = judge(media, [dict(c) for c in new], tol, runs=info["runs"], fps=fps)
+        log("captionsync: %d caption edges were off and moved onto their words (%d blocks), %d unsure, %d still off" % (len(faults), len(caps), len(unsure), len(left)))
+        for t, k, w in left[:8]: log("captionsync still off:", tc(t, fps), k, w)
+    else: log("captionsync: %d captions already on their words, %d unsure" % (len(caps), len(unsure)))
+    res = [[c["start"], c["end"], c["text"]] for c in new]
+    if out: json.dump([{"start": round(a + offset, 3), "end": round(b + offset, 3), "text": t} for a, b, t in res], open(out + ".captions.json", "w"), indent=1)
+    return res
 
 def clean(final, tol=2):
     """Gate for review.py add --final: (True, "") or (False, why)."""
@@ -135,7 +162,7 @@ def main(a):
     info, faults, unsure = check(p, cp, tol, tuple(model.split(",")) if model else MODELS)
     if info and faults and "--fix" in a:
         fix(p, cp, info); print("Fixed %d blocks in %s (old file: *.before-sync.json). Rebuild the video with these times, then run this again." % (len(info["caps"]), cp))
-        info, faults, unsure = check(p, cp, tol, runs=info["runs"])
+        info, faults, unsure = check(p, cp, tol, runs=info["runs"], fps=info["fps"])
         print("Against the same audio the fixed times now give %d faults." % len(faults))
     fps = info["fps"] if info else 24
     if "--json" in a: print(json.dumps({"faults": [[tc(t, fps), k, w] for t, k, w in faults], "unsure": [[tc(t, fps), k, w] for t, k, w in unsure], "blocks": len(info["caps"]) if info else 0}))
