@@ -37,6 +37,8 @@ Then Asana, only for a batch that is a task assigned to this person: if its Stat
 
 **No jump frame, no skip frame.** Before an edited video goes on the board, run `python3 scripts/framecheck.py <video> --cuts <video>.cuts.json` (cuts.json = the planned cuts and the hook-to-body joins, in seconds) and fix every timecode it lists until it prints PASS: frozen or repeated frames, skipped frames, a part of the picture jumping, flash shots under 0.3 s, a repeat at the join. Never cut on the beat to a punch-in of the same moment: that is a jump cut.
 
+**UGC pop-ups go on plain (lock).** In every UGC ad (talking head, hybrid, UGC), a pop-up PNG (photo, message bubble, card) sits on screen as it is: no drop shadow, no border or photo frame, no tilt.
+
 **Captions stay off faces and the product.** Captions and offer cards never sit over a face or over the product cup; move them up or down, or end them before that shot.
 
 **Render scripts spend credits only under a main guard.** Every script that calls the video or image API does it inside `if __name__ == "__main__":` and is never imported by another script, so loading it can never start a paid render.

@@ -45,7 +45,7 @@ Two hands with five fingers each, one action at a time, every prop exists once.
 - Ovia in the lines: add "Ovia is said oh-VEE-uh, three syllables".
 
 ## Pop-ups
-The editor lays them over her; they are never in the takes. One every 2 to 4 seconds, on the exact word it shows, for 1 to 3 seconds, in the lower half. Plain phone photos, screenshots, a label, an offer card. In `director_script.md` add a list: the word, what the picture shows, where it sits. Make pictures only when the editor asks.
+The editor lays them over her; they are never in the takes. One every 2 to 4 seconds, on the exact word it shows, for 1 to 3 seconds, in the lower half. Plain phone photos, screenshots, a label, an offer card. In `director_script.md` add a list: the word, what the picture shows, where it sits. Make pictures only when the editor asks. Lock: a pop-up PNG (photo, message bubble, card) goes on screen plain: no drop shadow, no border or photo frame, no tilt.
 
 ## Ask before the first yes
 Does any prompt move the camera? Take it out. More seconds than words / 3.3 + 1? Shorten it. Next to a still of the reference, is ours tidier, prettier or better lit? Change the room and the sheet first.
