@@ -19,5 +19,8 @@ change script words, a prompt's meaning or the director's script: put a doubt in
 - Before done, all must pass: `scripts/framecheck.py`, `scripts/captionsync.py`, `scripts/cutcheck.py`. Put each video on the board.
 - Write `EDITOR_REPORT.md`: what you made, every check result, anything open.
 
+## Asana (read only, optional)
+If the `asana` MCP server is set up for Codex, you may read a batch's task, brief and script links, status, comments and attachments. You never change Asana: no status change, comment, field, task edit or new task. Status changes stay with Claude and the launch steps.
+
 ## Never
 No script writing, no web, no Asana, Frame.io or launch, no other batch's folder, never print keys, never install anything, never delete videos (move them to `backup/`).
