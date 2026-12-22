@@ -31,6 +31,10 @@ MUSE, MUSE_RATE, MUSE_MAX, MUSE_MIN = "muse/video-2-0", 6, 30, 4
 MUSE_FORMATS = ("ugc", "talking", "hybrid")
 MUSE_FAIL = ("Muse 2 on Kie could not make this clip ({why}). Nothing was made on another model. "
              "Message Anre with the batch, the take and this message; do not switch the model yourself.")
+VIDEO_IN = 17             # Kie credits per second of character video sent along with a HappyWan take, measured 2026-12-23
+# Workshop method (team lock 2026-12-23): how every new soap scene is made, see skills/soap/references/workshop.md. `new` writes "method": "workshop"
+# into a soap batch; batches made before that keep their old way. "asset": true = a room test or a character video: made first, never in the ad.
+WORKSHOP_MAX, WORKSHOP_BLOCKS = 30, ("REFERENCES", "WHAT IS HAPPENING", "WHERE EVERYBODY IS", "THE SAME IN EVERY SHOT")
 def on_muse(fmt, item): return fmt in MUSE_FORMATS or bool(item.get("cta"))
 STILL = 20                # Kie credits per image, rough
 SPEECH_CHARS = 4500       # longest text for one narration file; counted as STILL credits per 1,000 letters, rough
@@ -176,6 +180,8 @@ def load(batch):
     for k in keys:
         if not re.fullmatch(r"[A-Za-z0-9_]{1,40}", k): raise Stop(f"Bad key in batch.json: {k!r}. Use letters, numbers and _.")
     if len(set(keys)) != len(keys): raise Stop("Two items in batch.json share the same key.")
+    sec = {t["key"]: t.get("seconds") for t in b["takes"]}
+    for t in b["takes"]: t["video_seconds"] = sum(sec[k] for k in t.get("videos", []) if isinstance(sec.get(k), int))
     return b
 
 def ref_path(batch, r):
@@ -211,7 +217,7 @@ def spoken(text):
     return [m.group(2) for m in re.finditer(r"(\([^()\"“]*\)|[A-Z][A-Z'. ]+)\s*:\s*[\"“]([^\"”]+)[\"”]", text)]
 
 def price(kind, item, text="", fmt=""):
-    if kind == "take": return max(item["seconds"], MUSE_MIN) * MUSE_RATE if on_muse(fmt, item) else item["seconds"] * RATE
+    if kind == "take": return max(item["seconds"], MUSE_MIN) * MUSE_RATE if on_muse(fmt, item) else item["seconds"] * RATE + item.get("video_seconds", 0) * VIDEO_IN
     return STILL * -(-max(1, len(text)) // 1000) if kind == "voice" else STILL
 
 def sentences(script):
@@ -222,6 +228,22 @@ def sentences(script):
         line = re.sub(r"^(?:[A-Z][A-Z'. ]+|(?i:hook|cta|body|v\.?o\.?)\s*\d*)\s*:\s*", "", line)
         for s in re.split(r"(?<=[.!?])\s+", line):
             if words(s): yield s.strip()
+
+def workshop(t, p, sec):
+    """What the Workshop method asks of a soap scene."""
+    k, bad = t["key"], []
+    if sec > WORKSHOP_MAX: bad.append(f"{k}: a soap scene is at most {WORKSHOP_MAX} seconds. Split it into two takes.")
+    if not t.get("videos") and not t.get("nobody"): bad.append(f"{k}: no character videos. List them in \"videos\", or write \"nobody\": true for a shot with no person in it.")
+    for w in WORKSHOP_BLOCKS:
+        if not re.search(rf"^{w}", p, re.M): bad.append(f"{k}: the prompt has no {w} block (see workshop.md).")
+    shots = [(float(m.group(1)), float(m.group(2)), m.group(3)) for m in re.finditer(r"^SHOT \d+ \(([\d.]+)-([\d.]+)s\)(.*)$", p, re.M)]
+    if not shots: return bad + [f"{k}: write each shot on its own line as SHOT 1 (0-2s) ..."]
+    if any(a[1] != b[0] for a, b in zip(shots, shots[1:])) or shots[0][0] != 0 or shots[-1][1] != sec: bad.append(f"{k}: the shot times must run on from 0 to {sec} with no gap.")
+    if not t.get("nobody") and (spoken(shots[0][2]) or shots[0][1] > 3 or not re.search(r"\bwide\b", shots[0][2], re.I)): bad.append(f"{k}: SHOT 1 must be a 2 s wide shot of the whole place with nobody speaking. It is cut away in the edit.")
+    for a, z, text in shots:
+        n = sum(len(words(x)) for x in spoken(text))
+        if n / max(z - a, .1) > 3.8: bad.append(f"{k}: {n} words in the {a:g}-{z:g}s shot is rushed. Give it more time.")
+    return bad
 
 def checks(batch):
     b, bad, warn = load(batch), [], []
@@ -243,12 +265,22 @@ def checks(batch):
         if re.search(r"\bslow(ly)?\b(?![ -]motion)", re.sub(r"said slowly and clearly", "", p), re.I): warn.append(f"{k}: the word 'slow' makes the clip look laggy. Name the move and how far it goes.")
         if fmt in ("ugc", "talking", "pixar") and re.search(r"\b(holds?|holding)\b[^.]{0,30}\bphone\b", p, re.I): warn.append(f"{k}: 'holding the phone' draws a phone in the picture. If she is filming herself, say the picture is what the phone's camera sees.")
         if not refs: bad.append(f"{k}: no reference images.")
+        vids, assets = t.get("videos", []), {x["key"] for x in b["takes"] if x.get("asset")}
+        for v in vids:
+            if v not in assets: bad.append(f"{k}: \"videos\" names {v}, which is not a take with \"asset\": true.")
+        if t.get("asset") and vids: bad.append(f"{k}: a room test or character video uses no other videos.")
+        top_v = max([int(n) for n in re.findall(r"\bVideo\s?(\d+)", p)] or [0])
+        if top_v > len(vids): bad.append(f"{k}: the prompt names Video{top_v} but only {len(vids)} videos are listed.")
+        if len(vids) > 2: warn.append(f"{k}: {len(vids)} character videos in one take is not tried yet; two work.")
+        if fmt == "soap" and b.get("method") == "workshop" and not t.get("cta") and not t.get("asset"): bad += workshop(t, p, sec)
         made = {f"cast/{i['key']}.png" for i in b["cast"]}
         for r in refs:
             if r.replace("\\", "/") not in made and not ref_path(batch, r).exists(): bad.append(f"{k}: reference not found: {r}")
         top = max([int(n) for n in re.findall(r"\bImage\s?(\d+)", p)] or [0])
         if top > len(refs): bad.append(f"{k}: the prompt names Image{top} but only {len(refs)} references are listed.")
-        lines = spoken(p); said += lines
+        lines = spoken(p)
+        if t.get("asset"): continue      # its words are only there to set the voice
+        said += lines
         if silent and lines: bad.append(f"{k}: a song clip is silent, but this prompt has a spoken line.")
         if voiced and re.search(r"\([^()]*voice-?over[^()]*\)\s*:", p, re.I): bad.append(f"{k}: the narrator is recorded on their own. Take the voice-over line out of this clip.")
         n = sum(len(words(x)) for x in lines)
@@ -293,7 +325,8 @@ def checks(batch):
     keys = {t["key"] for t in b["takes"]}; used = [x for x in b["body"] if isinstance(x, str)] + [x for v in b["hooks"].values() for x in v if isinstance(x, str)]
     for x in used:
         if x not in keys: bad.append(f"body/hooks name a take that does not exist: {x}")
-    for x in sorted(keys - set(used) - {t["key"] for t in b["takes"] if t.get("bonus")}): warn.append(f"{x} is not in the body or any hook.")
+        if x in {t["key"] for t in b["takes"] if t.get("asset")}: bad.append(f"{x} is a room test or character video. It is never in the ad.")
+    for x in sorted(keys - set(used) - {t["key"] for t in b["takes"] if t.get("bonus") or t.get("asset")}): warn.append(f"{x} is not in the body or any hook.")
     if not b["body"]: bad.append("batch.json has no body order.")
     c = db(); cap = cap_of(c, batch)
     todo = sum(price("take", t, "", b["format"]) for t in b["takes"] if isinstance(t.get("seconds"), int) and not latest(c, batch, "take", t["key"])) + sum(STILL for i in b["cast"] if not latest(c, batch, "cast", i["key"])) + sum(voice_price(batch, v) for v in b["narration"] if not latest(c, batch, "voice", v["key"]))
@@ -325,10 +358,13 @@ def make(batch, kind, item, ver, note=""):
             elif video: inp = {"prompt": text, "reference_task_type": "reference", "resolution": "720P", "aspect_ratio": "9:16", "duration": item["seconds"], "audio": True}
             elif voice: inp = {"text": text, "voice": VOICES[item.get("voice", "Brian")], "stability": 0.4, "similarity_boost": 0.75, "style": 0.3, "speed": item.get("speed", 1.0)}
             else: inp = {"prompt": text, "aspect_ratio": item.get("aspect", "16:9"), "resolution": "2K"}
+            clips = [newest(batch, "take", v) for v in item.get("videos", [])]
+            if not all(clips): raise Stop(f"{key} needs {', '.join(v for v, f in zip(item['videos'], clips) if not f)} first.")
             reserve(batch, kind, key, ver, price(kind, item, text, load(batch)["format"]), str(out), note)
             try:
                 urls = [upload(ref_path(batch, r)) for r in item.get("refs", [])]
                 if urls: inp["reference_images" if muse else "reference_image_urls" if video else "image_input"] = urls
+                if clips: inp["reference_videos" if muse else "reference_video_urls"] = [upload(f) for f in clips]
                 try: task = create(batch, MUSE if muse else VIDEO if video else SPEECH if voice else IMAGE, inp)
                 except Refused as e:
                     if muse: raise Refused(MUSE_FAIL.format(why=str(e)[:160]))
@@ -389,7 +425,7 @@ def c_new(a):
     if (d / "batch.json").exists(): raise Stop(f"{a.batch} already exists in {d}. Nothing was changed.")
     for n in ("prompts", "cast", "refs", "takes", "narration", "deliver"): (d / n).mkdir(parents=True, exist_ok=True)
     for n in ("script.txt", "director_script.md"): (d / n).touch()
-    (d / "batch.json").write_text(json.dumps({"name": a.name or a.batch, "format": a.format, **({"style": "", "narration": []} if a.format == "pixar" else {"narration": []} if a.format == "hybrid" else {}), "cast": [], "takes": [], "body": [], "hooks": {}}, indent=2), encoding="utf-8")
+    (d / "batch.json").write_text(json.dumps({"name": a.name or a.batch, "format": a.format, **({"method": "workshop"} if a.format == "soap" else {}), **({"style": "", "narration": []} if a.format == "pixar" else {"narration": []} if a.format == "hybrid" else {}), "cast": [], "takes": [], "body": [], "hooks": {}}, indent=2), encoding="utf-8")
     print("made", d)
 
 def c_check(a):
@@ -448,7 +484,12 @@ def c_render(a):
         if not newest(a.batch, "voice", v["key"]): raise Stop(f"{v['key']} is not recorded yet. Run voice first: the clips are made to fit its length.")
     unknown = set(a.keys) - {t["key"] for t in b["takes"]}
     if unknown: raise Stop("No such take: " + ", ".join(sorted(unknown)))
-    res = run(a.batch, "take", [t for t in b["takes"] if not a.keys or t["key"] in a.keys])
+    todo = [t for t in b["takes"] if not a.keys or t["key"] in a.keys]
+    first = [t for t in todo if t.get("asset") and not newest(a.batch, "take", t["key"])]
+    if first and len(first) < len(todo):      # the room tests and character videos are looked at before a scene is paid for
+        res = run(a.batch, "take", first); money(a.batch)
+        print("Room tests and character videos only. Look at them, then run render again for the scenes."); return 0 if all(s == "done" for _, s, _ in res) else 1
+    res = run(a.batch, "take", todo)
     money(a.batch); return 0 if all(s == "done" for _, s, _ in res) else 1
 
 WORD = {"take": "render", "cast": "cast", "voice": "voice"}

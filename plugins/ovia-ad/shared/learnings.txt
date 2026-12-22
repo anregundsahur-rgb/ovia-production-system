@@ -43,9 +43,11 @@ Team rules, learned from corrections on finished ads. "!" = lock: never break it
 - Security-camera footage is sharp, high up, looking steeply down, in clean light. Not a grainy webcam.
 - Memories are delivered in normal colour. The editor makes them black and white.
 # Camera
+! Soap scenes use the Workshop method: a photo of every wall the camera sees, a room test, a talking video per character and outfit, a 2 s wide shot first that is cut away, and a short plain prompt.
+! In a soap the camera moves in every shot: light handheld for talking, pans from the speaker to the listener. A still shot is a rare choice.
 ! Two neighbouring clips never share a camera angle. Check the one before and the one after. Only a talking head keeps its single angle.
 - Story scenes are filmed like a film: people on their feet with something to do, over-the-shoulder shots, foreground, close-ups of hands and things.
-- Avoid very wide shots: the model loses where everything stands. Show parts and let the room be understood.
+- Avoid very wide shots (except the 2 s opening shot of a soap scene, which is cut away): the model loses where everything stands. Show parts and let the room be understood.
 - Put a character in an earlier shot before they matter, and carry a movement across the cut.
 - A skit filmed by a family member: people talk to each other, never to the lens.
 - Never write "slow" in a prompt: the clip looks laggy. Give actions a real pace.

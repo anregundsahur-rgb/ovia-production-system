@@ -114,6 +114,25 @@ class T(unittest.TestCase):
             (s.d / "prompts" / "LT1.txt").write_text(text); s.cfg["takes"][1]["seconds"] = sec; s.save(); s.assertEqual(s.run_("check", s.b), 1, s.out); s.assertIn(want, s.out)
         bad(PROMPT.replace("You left", "You dumped"), "not word for word"); bad(PROMPT.replace("voice-over, lips closed", "voice-over"), "lips closed")
         bad(PROMPT.replace("Image2", "Image3"), "Image3"); bad(PROMPT, "2 to 45", 46); bad(PROMPT.replace("at 1s", "at 9s"), "cut times")
+    def test_workshop_soap(s):
+        s.assertEqual(json.loads((TMP / s.b / "batch.json").read_text()).get("method"), None); s.run_("new", "WS" + s.b); s.assertEqual(json.loads((TMP / ("WS" + s.b) / "batch.json").read_text())["method"], "workshop")
+        t = (Path(ov.__file__).parent.parent / "skills/soap/references/workshop.md").read_text(encoding="utf-8").split("```")[1]
+        (s.d / "script.txt").write_text("DANA: You are up early.\nRAY: When were you going to tell me?"); (s.d / "prompts" / "LT1.txt").write_text(t)
+        for k in ("ROOM", "ID_DANA", "ID_RAY"): (s.d / "prompts" / f"{k}.txt").write_text('Image1. DANA (easy): "I grew up here."')
+        s.cfg.update(method="workshop", hooks={}, body=["LT1"], takes=[{"key": k, "seconds": 6, "asset": True, "refs": ["cast/DANA.png"]} for k in ("ROOM", "ID_DANA", "ID_RAY")] + [{"key": "LT1", "seconds": 14, "refs": ["cast/KITCHEN.png"] * 2 + ["cast/DANA.png"] * 2, "videos": ["ID_DANA", "ID_RAY"]}]); s.save()
+        s.assertEqual(s.run_("check", s.b), 0, s.out); s.assertNotIn("look", s.out); s.ready()
+        s.assertEqual(s.run_("render", s.b), 0, s.out); s.assertEqual(len(s.k.jobs), 3, "first only the assets"); s.assertIn("run render again", s.out)
+        s.assertEqual(s.run_("render", s.b), 0, s.out); s.assertEqual(len(s.k.jobs), 4); s.assertEqual(s.k.jobs[3]["input"]["reference_video_urls"], ["http://x/ID_DANA_v1.mp4", "http://x/ID_RAY_v1.mp4"])
+        s.assertEqual(ov.price("take", ov.load(s.b)["takes"][3], "", "soap"), 14 * 47 + 12 * 17); s.assertEqual(s.run_("join", s.b), 0, s.out); s.assertEqual(len(list((s.d / "deliver").glob("*"))), 1)
+        l = s.cfg["takes"][3]
+        def bad(want, text=t, **more):
+            keep = dict(l); l.update(more); s.save(); (s.d / "prompts" / "LT1.txt").write_text(text); s.assertEqual(s.run_("check", s.b), 1, s.out); s.assertIn(want, s.out); l.clear(); l.update(keep)
+        bad("no character videos", text=t.replace("Video", "Clip"), videos=[]); bad("Video2 but only 1", videos=["ID_DANA"]); bad("not a take with", videos=["ID_DANA", "LT1"]); bad("at most 30", seconds=31)
+        bad("SHOT 1 must be", text=t.replace("Nobody speaks.", 'RAY (low): "When were you going to tell me?"')); bad("no WHAT IS HAPPENING", text=t.replace("WHAT IS HAPPENING", "STORY")); bad("no gap", text=t.replace("(6-10s)", "(7-10s)"))
+        s.cfg["body"] = ["LT1", "ROOM"]; bad("never in the ad")
+    def test_scene_waits_for_its_character_video(s):
+        s.cfg["takes"] += [{"key": "ID", "seconds": 6, "asset": True, "refs": ["cast/DANA.png"]}]; s.cfg["takes"][1]["videos"] = ["ID"]; (s.d / "prompts" / "ID.txt").write_text("Image1"); s.save(); s.ready()
+        s.assertEqual(s.run_("render", s.b, "LT1"), 1); s.assertIn("needs ID first", s.out); s.assertEqual(s.k.jobs, [])
     def test_missing_line_is_flagged(s):
         (s.d / "script.txt").write_text(SCRIPT + "\nDANA: Nobody said this one."); s.assertEqual(s.run_("check", s.b), 0); s.assertIn("Nobody said this one", s.out)
     def test_locked_example_parses(s):

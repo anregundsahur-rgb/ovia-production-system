@@ -1,6 +1,8 @@
-# Video prompt structure: soap, Pixar and Pixar song (HappyWan and Muse 2)
+# Video prompt structure: Pixar and Pixar song
 
-This is the base format for every soap, AI movie, Pixar and Pixar song clip prompt. It is a Muse Video 2 prompt structure (a published Muse Video 2 recipe), with three things added that his recipes lack. UGC, talking head and hybrid keep their own skills.
+**Not for soap (since 2026-12-23):** soap scenes use `skills/soap/references/workshop.md`. Ignore the soap lines below, except to finish a soap batch made before that.
+
+This is the base format for every Pixar and Pixar song clip prompt. It is a Muse Video 2 prompt structure (a published Muse Video 2 recipe), with three things added that his recipes lack. UGC, talking head and hybrid keep their own skills.
 
 Write the blocks in this order. Each block starts with its name in capitals and a dash.
 

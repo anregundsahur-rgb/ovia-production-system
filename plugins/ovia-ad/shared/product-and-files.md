@@ -35,6 +35,7 @@
 - Every cast item and every take has its prompt in `prompts/<KEY>.txt`.
 - `refs` order is the Image1, Image2 ... order in that prompt.
 - A hook holds only its own take and its own cards, never the body.
+- **Soap (Workshop method):** `"method": "workshop"` stays in batch.json. A room test or character video is a take with `"asset": true` (never in body or hooks). A scene lists its character videos: `{"key": "LT1", "seconds": 30, "refs": ["cast/KITCHEN.png", "cast/KITCHEN_RIGHT.png", "cast/DANA.png"], "videos": ["ID_DANA"]}`; Video1 in the prompt is the first of `videos`. A soap scene is at most 30 s.
 - `format` is `soap`, `pixar`, `ugc`, `talking` or `hybrid`. `new` fills it in.
 
 ## director_script.md
