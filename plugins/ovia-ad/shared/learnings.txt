@@ -148,3 +148,4 @@ Team rules, learned from corrections on finished ads. "!" = lock: never break it
 - Sense-check every b-roll: a secret romance shows real romance; no bumpy-skin close-ups; old jeans gripped the whole shot with her dressed; a progress photo is glowing, never a mug shot; "other women" lines show other women changing.
 - Deliver the edited "Hook N + body" full ads at 1080x1920, plus the sound stems. Raw files alone are not a delivery.
 - When an ad is marked ready to launch, its corrections become rules for the next ad of the same kind.
+- A clip or still shows a wrong face or place: before you change the prompt, check whether another ad sent a file with the same name at the same time (fixed in 0.19.4: every sent file now has its own name).

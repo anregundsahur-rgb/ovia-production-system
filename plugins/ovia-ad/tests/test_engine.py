@@ -16,6 +16,8 @@ spec = importlib.util.spec_from_file_location("ovia", Path(__file__).resolve().p
 ov = importlib.util.module_from_spec(spec); spec.loader.exec_module(ov)
 ov.time = types.SimpleNamespace(sleep=lambda s: None, time=__import__("time").time, strftime=__import__("time").strftime)
 
+plain = lambda links: [u[:9] + u[9:].split("_", 1)[1] for u in links]      # a sent file without the code in front of its name
+
 class Kie:
     """Counts every paid job and can be told to misbehave."""
     def __init__(s): s.jobs, s.mode, s.lock, s.down = [], None, threading.Lock(), False
@@ -66,6 +68,12 @@ class T(unittest.TestCase):
     def ready(s):
         for a in (("approve", s.b, "script"), ("cast", s.b), ("approve", s.b, "cast")): s.assertEqual(s.run_(*a), 0, s.out)
         s.k.jobs.clear()
+
+    def test_same_file_name_never_shares_a_link(s):
+        """Kie keeps one file per name: two ads that both send a KITCHEN.png must not get each other's picture"""
+        a, b, c = (TMP / x / "KITCHEN.png" for x in ("one", "two", "three"))
+        for f, d in ((a, b"first"), (b, b"second"), (c, b"first")): f.parent.mkdir(exist_ok=True); f.write_bytes(d)
+        s.assertNotEqual(ov.upload(a), ov.upload(b)); s.assertEqual(ov.upload(a), ov.upload(c)); s.assertTrue(ov.upload(a).endswith("_KITCHEN.png"))
 
     def test_full_run_once_each(s):
         s.assertEqual(s.run_("check", s.b), 0, s.out); s.ready()
@@ -122,7 +130,7 @@ class T(unittest.TestCase):
         s.cfg.update(method="workshop", hooks={}, body=["LT1"], takes=[{"key": k, "seconds": 6, "asset": True, "refs": ["cast/DANA.png"]} for k in ("ROOM", "ID_DANA", "ID_RAY")] + [{"key": "LT1", "seconds": 14, "refs": ["cast/KITCHEN.png"] * 2 + ["cast/DANA.png"] * 2, "videos": ["ID_DANA", "ID_RAY"]}]); s.save()
         s.assertEqual(s.run_("check", s.b), 0, s.out); s.assertNotIn("look", s.out); s.ready()
         s.assertEqual(s.run_("render", s.b), 0, s.out); s.assertEqual(len(s.k.jobs), 3, "first only the assets"); s.assertIn("run render again", s.out)
-        s.assertEqual(s.run_("render", s.b), 0, s.out); s.assertEqual(len(s.k.jobs), 4); s.assertEqual(s.k.jobs[3]["input"]["reference_video_urls"], ["http://x/ID_DANA_v1.mp4", "http://x/ID_RAY_v1.mp4"])
+        s.assertEqual(s.run_("render", s.b), 0, s.out); s.assertEqual(len(s.k.jobs), 4); s.assertEqual(plain(s.k.jobs[3]["input"]["reference_video_urls"]), ["http://x/ID_DANA_v1.mp4", "http://x/ID_RAY_v1.mp4"])
         s.assertEqual(ov.price("take", ov.load(s.b)["takes"][3], "", "soap"), 14 * 47 + 12 * 17); s.assertEqual(s.run_("join", s.b), 0, s.out); s.assertEqual(len(list((s.d / "deliver").glob("*"))), 1)
         l = s.cfg["takes"][3]
         def bad(want, text=t, **more):
@@ -142,7 +150,7 @@ class T(unittest.TestCase):
         s.assertEqual(s.run_("render", s.b, "LT1"), 0, s.out); s.assertNotIn("reference_audio_urls", s.k.jobs[0]["input"])
         s.assertEqual(s.run_("sample", s.b, "LT1", "Dana", "0", "1"), 1); s.assertIn("at least 2 seconds", s.out)
         s.assertEqual(s.run_("sample", s.b, "LT1", "Dana", "0", "2"), 0, s.out); s.assertTrue((s.d / "refs" / "VOICE_DANA.wav").stat().st_size > 1000); s.assertEqual(s.run_("sample", s.b, "LT1", "Dana", "0", "2"), 1, "one voice for the whole ad")
-        s.cfg["takes"][0]["voices"] = ["refs/VOICE_DANA.wav"]; s.save(); s.assertEqual(s.run_("render", s.b, "H1"), 0, s.out); s.assertEqual(s.k.jobs[1]["input"]["reference_audio_urls"], ["http://x/VOICE_DANA.wav"])
+        s.cfg["takes"][0]["voices"] = ["refs/VOICE_DANA.wav"]; s.save(); s.assertEqual(s.run_("render", s.b, "H1"), 0, s.out); s.assertEqual(plain(s.k.jobs[1]["input"]["reference_audio_urls"]), ["http://x/VOICE_DANA.wav"])
     def test_scene_waits_for_its_character_video(s):
         s.cfg["takes"] += [{"key": "ID", "seconds": 6, "asset": True, "refs": ["cast/DANA.png"]}]; s.cfg["takes"][1]["videos"] = ["ID"]; (s.d / "prompts" / "ID.txt").write_text("Image1"); s.save(); s.ready()
         s.assertEqual(s.run_("render", s.b, "LT1"), 1); s.assertIn("needs ID first", s.out); s.assertEqual(s.k.jobs, [])

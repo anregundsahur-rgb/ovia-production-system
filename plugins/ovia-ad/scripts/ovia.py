@@ -121,7 +121,8 @@ def req(url, data=None, timeout=180):
 
 def upload(path):
     mime = mimetypes.guess_type(str(path))[0] or "image/png"
-    data = {"base64Data": f"data:{mime};base64," + base64.b64encode(Path(path).read_bytes()).decode(), "uploadPath": "ovia", "fileName": Path(path).name}
+    raw = Path(path).read_bytes()        # Kie keeps one file per name: the code in front keeps two ads with a KITCHEN.png apart
+    data = {"base64Data": f"data:{mime};base64," + base64.b64encode(raw).decode(), "uploadPath": "ovia", "fileName": hashlib.md5(raw).hexdigest()[:10] + "_" + Path(path).name}
     for i in range(3):
         try: return req(UPLOAD, data)["data"]["downloadUrl"]
         except Exception as e:
