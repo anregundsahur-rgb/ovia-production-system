@@ -17,7 +17,7 @@ Engine: `${CLAUDE_PLUGIN_ROOT}/scripts/ovia.py`
 **Read for the director's script:**
 - `${CLAUDE_PLUGIN_ROOT}/shared/product-and-files.md`
 - `${CLAUDE_PLUGIN_ROOT}/skills/ugc/references/director.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/ugc/references/example-long-take.txt`
+- `${CLAUDE_PLUGIN_ROOT}/skills/ugc/references/example-long-take.txt` (look and wording only: it is an older take with jump cuts inside; new takes are one continuous shot)
 - `${CLAUDE_PLUGIN_ROOT}/skills/soap/references/cast.md`: places, faces and sheets are made the same way as for a soap
 
 This is for an ad that is talk-to-camera from start to end. If people act scenes with each other and only the ending talks to the viewer, it is a soap.

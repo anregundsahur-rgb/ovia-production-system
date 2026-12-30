@@ -11,7 +11,13 @@ Team rules, learned from corrections on finished ads. "!" = lock: never break it
 - A static hook means words only: the editor puts them on the video.
 - Video models refuse lines or staging about hunger, not eating or weighing food. Show ordinary effort instead, or ask for softer lines before rendering.
 - In a soap, a "slept with" beat gets a sensual, implied bedroom scene (close faces, hand at the jaw, dark sheets), never nudity.
+- Before any shot list, write what the whole scene must make us feel and what the lead feels at each beat. A gag that makes her look fine right after the hurt is out.
+- Variations of an ad keep its format and its speaker.
 # Hook
+! A hook is planned hard before the render and tested on a fresh viewer: first 1.5 s without sound, first 3 s, the whole hook. If the hook fails, the ad fails.
+- A soap hook shows the wronged person in frame 1 and makes clear who the rival is by about 7 s. Walking, rain and driving stay under 5 s together.
+- A hook about a shocking touch opens on the alarmed face saying the line; the touch comes second.
+- The first caption is on the very first frame and the voice starts at once.
 - The stakes are on screen in the first frame. A cheating hook opens on the husband's hot scene; her reaction comes second.
 - A hook stands alone: smooth, logical, delivered as its own file with no body behind it.
 - A teaser of the payoff does not show the slim lead's face. Her feet or back, and the other person's shock.
@@ -19,6 +25,7 @@ Team rules, learned from corrections on finished ads. "!" = lock: never break it
 - An insult hook is cruel and loud: the insulter is smug and people laugh at her openly.
 - Hook b-roll is a staged, exaggerated gag, not a plain picture of the line.
 # Characters
+! Nobody comes back from another ad: every batch has new faces, side people and extras too. Look at the cast of your last ads before you make the new one.
 ! The payoff body is thin and stunning: about 125 pounds, US size 2 to 4, glamorous. Never average or soft.
 - Fat has to be in the opening picture and in the face portrait, not only in the words. Show belly and hips, not only her face.
 - Make the fat face as a fresh picture. Editing a slim face hardly adds weight.
@@ -38,21 +45,32 @@ Team rules, learned from corrections on finished ads. "!" = lock: never break it
 - A reference video is for movement. Its clothes are not copied.
 - A uniform cap or hat gets its own plain reference image with a blank badge. Described in words alone, the model invents an emblem.
 # Places and look
+! Every picture starts from a real photo: places, people, clothes and things. Never from words alone.
+- The layout is true too: a driver sits where a driver sits, a sink has its tap, everything has its real size.
 - Rooms are real and lived in, from a real photo where possible. Not glossy, not a showroom.
 - Phone b-roll looks like a raw phone from a few years ago: still camera, she does not look at the lens, about 3 seconds a shot.
 - Security-camera footage is sharp, high up, looking steeply down, in clean light. Not a grainy webcam.
 - Memories are delivered in normal colour. The editor makes them black and white.
 # Camera
-! Soap scenes use the Workshop method: a photo of every wall the camera sees, a room test, a talking video per character and outfit, a 2 s wide shot first that is cut away, and a short plain prompt.
-! In a soap the camera moves in every shot: light handheld for talking, pans from the speaker to the listener. A still shot is a rare choice.
+! A soap scene is one performance on one clock: one take of 25 to 35 s with all its angles and hard cuts inside, written second by second. Never one clip per angle or per line: people jump back after the cut.
+! In a soap every camera stands still like on a tripod, in fights and crying too: no handheld, no shake, no zoom, no pan from face to face. Energy comes from the acting, nearer angles and faster cuts.
+! One line = one camera, from the first to the last word, on the one who talks. The angle changes only between lines, and the reaction is its own silent shot.
+! Pixar, UGC and hybrid: one clip = one continuous shot, no cuts inside. Another angle is another clip.
+- Decide how many angles a soap scene needs, and why, before the first shot: few for quiet pain, many for a reveal or a fight, one long held shot once in the ad.
+- Leave closed lips for a moment before and after every line, about 0.6 s together, or the edit cannot cut it smoothly.
 ! Two neighbouring clips never share a camera angle. Check the one before and the one after. Only a talking head keeps its single angle.
 - Story scenes are filmed like a film: people on their feet with something to do, over-the-shoulder shots, foreground, close-ups of hands and things.
-- Avoid very wide shots (except the 2 s opening shot of a soap scene, which is cut away): the model loses where everything stands. Show parts and let the room be understood.
+- Avoid very wide shots for long: the model loses where everything stands. Show parts and let the room be understood.
 - Put a character in an earlier shot before they matter, and carry a movement across the cut.
 - A skit filmed by a family member: people talk to each other, never to the lens.
 - Never write "slow" in a prompt: the clip looks laggy. Give actions a real pace.
 - Every b-roll frame is framed on its subject against a plain, believable background, never mostly ceiling or cabinets with the person at the edge. Check again after any zoom or crop.
 # Acting
+! Ask of every shot: does this happen in real life? Hands really touch, things stay where they were put, liquid comes out of its container, nobody reacts to what they could not have seen.
+- One feeling per scene, one seen action per shot. A plan full of "calm", "quiet" and "polite" gives a flat film.
+- After the cruel line, see the one who heard it for 1 to 2 seconds, without words.
+- Under a voice-over every mouth on screen stays closed and every face has the right feeling.
+- In a kiss or a close two-shot nobody stands behind the gap between the two faces: they come out as a small floating head.
 ! Two people talking behave like real people: the listener turns to the speaker and looks at them, the speaker looks back, and nobody reads or stares away while being spoken to unless the scene gives a reason. Write where each person looks.
 - An old photo of a character shows their own clothes and hair, never another character's. Make the photo as a picture first.
 - In a confrontation the wronged woman is angry, not weepy and not pleading.
@@ -82,6 +100,8 @@ Team rules, learned from corrections on finished ads. "!" = lock: never break it
 - She drinks the pink drink in every shot of a result montage.
 - A lookalike or fake jar is made from the real photo too, and described as plain if it has no print.
 - Cup and stick in one hand: the stick lies diagonally under her fingers, never upright like a label.
+- The stick never stands or leans by itself: a hand holds it, it lies flat, or it is not in the shot.
+- The product is in a shot only when somebody uses it.
 # Hands and things
 - A hand really holds what it holds: the whole hand around the cup, fingers that pinch the ring. A cup never floats.
 - A thing that matters later, like a ring or a paper crown, is written into every take of the scene: who has it and who does not.
@@ -90,9 +110,17 @@ Team rules, learned from corrections on finished ads. "!" = lock: never break it
 - Mirrors and crowds invent people. Say who is in them.
 - Hair that is up in the picture has to be written as up, or it comes down.
 - A phone showing texts shows a real, readable iMessage screen with a contact name and real words, never blank bubbles or bubbles floating over the shot.
+# Edit
+! Hard cuts only, every format, hook into body too. No zoom, fade, dip, flash, crossfade, whoosh or speed change, unless the person asks for one by name at that place.
+! At a cut the person stands where the last frame left them: same spot, same step, same things in the hands.
+- Soap edit: no dead air. 0.05 to 0.25 s between two lines; a silent shot stays only when something new happens in it; air only on the big turn.
+- Soap music: a dark instrumental under the tension, about 21 dB down, never ducked. New songs for every ad. A riser only right before the music changes.
+- Caption times come from the script laid on the final voice, never from Whisper word times. The place and the look of the captions stay the same in the whole ad.
+- No offer banner and no closing text banner over the CTA.
+- A CTA looks like raw phone footage from the first to the last shot: bare skin, flat room light, an untidy room in focus, a phone that moves in the hand. Its reference picture must look like that too; a clean studio sheet gives a film look.
 # Making and delivering
 ! Every clip is made once. A redo happens only when the person asks for that clip.
-! Raw delivery: whole takes in script order. No trims, no b-roll laid over, no captions, no music. The editor cuts.
+! Raw delivery: whole takes in script order. No trims, no b-roll laid over, no captions, no music. The edited full ads come with it.
 ! One body file, and each hook as its own file with its own name above it.
 ! Soap opera, Pixar, UGC skit, talking head and hybrid UGC keep their own rules. Never mix them.
 ! Hybrid UGC is a mix of real-looking phone clips and premium animation. It never looks like a soap: no cinema light, no acted drama, a different ordinary woman in every phone clip.
@@ -113,8 +141,8 @@ Team rules, learned from corrections on finished ads. "!" = lock: never break it
 - Hooks are generated fresh for their own lines, never cut from the body, and each opens on its own unique frame. A hook ends right after its last sung word.
 - Captions: Proxima Nova, white, thin black outline and a soft shadow, no box, one line of up to 4 words, low in the frame but inside the safe zone. Hook captions look exactly like the body's, and the first is on frame 0.
 - Never more than two lines in any caption or text box. Everything stays inside the Reels safe zone: nothing in the bottom 670 px of 1920, top 270 px clear.
-- The edit is fast but smooth: shots of 1 to 1.5 s cut on the song's beats, no jump-back cuts inside one take, no slivers of the last shot, no slow motion. The song plays at normal speed.
-- Hook into body: hard picture cut, a 0.3 s sound crossfade on the cut with a whoosh, and no dead air at the start of the body.
+- The edit is fast but smooth: shots of 1 to 1.5 s cut on the song's beats, no jump-back cuts, no slivers of the last shot, no slow motion. The song plays at normal speed.
+- Hook into body: a plain hard cut and no dead air at the start of the body.
 - Offer text (percent off, price a day, the guarantee) is designed motion type, each word landing as it is sung, never flat boxes.
 - The mechanism part is premium 3D medical animation, each shot designed from a still.
 - Sense-check every b-roll: a secret romance shows real romance; no bumpy-skin close-ups; old jeans gripped the whole shot with her dressed; a progress photo is glowing, never a mug shot; "other women" lines show other women changing.

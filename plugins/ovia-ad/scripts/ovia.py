@@ -30,11 +30,14 @@ RATE = 47                 # Kie credits per second of 720P video, measured 2026-
 MUSE, MUSE_RATE, MUSE_MAX, MUSE_MIN = "muse/video-2-0", 6, 30, 4
 MUSE_FORMATS = ("ugc", "talking", "hybrid")
 MUSE_FAIL = ("Muse 2 on Kie could not make this clip ({why}). Nothing was made on another model. "
-             "Message Anre with the batch, the take and this message; do not switch the model yourself.")
+             "Message the team lead with the batch, the take and this message; do not switch the model yourself.")
 VIDEO_IN = 17             # Kie credits per second of character video sent along with a HappyWan take, measured 2026-12-23
 # Workshop method (team lock 2026-12-23): how every new soap scene is made, see skills/soap/references/workshop.md. `new` writes "method": "workshop"
 # into a soap batch; batches made before that keep their old way. "asset": true = a room test or a character video: made first, never in the ad.
 WORKSHOP_MAX, WORKSHOP_BLOCKS = 30, ("REFERENCES", "WHAT IS HAPPENING", "WHERE EVERYBODY IS", "THE SAME IN EVERY SHOT")
+# Scene method (team lock since 0.19.0): one scene = one take with all its angles inside, see skills/soap/references/scene.md. `new` writes "method": "scene".
+# "voices": sound files of the people who talk, cut out of an earlier take with `sample`.
+SCENE_MAX, SCENE_BLOCKS = 35, ("REFERENCES", "WHY THIS HAPPENS", "WHERE EVERYBODY IS", "TIMELINE", "THE SAME IN EVERY SHOT")
 def on_muse(fmt, item): return fmt in MUSE_FORMATS or bool(item.get("cta"))
 STILL = 20                # Kie credits per image, rough
 SPEECH_CHARS = 4500       # longest text for one narration file; counted as STILL credits per 1,000 letters, rough
@@ -245,6 +248,26 @@ def workshop(t, p, sec):
         if n / max(z - a, .1) > 3.8: bad.append(f"{k}: {n} words in the {a:g}-{z:g}s shot is rushed. Give it more time.")
     return bad
 
+def scene(t, p, sec):
+    """What the one-scene-one-take method asks of a soap scene: (must be fixed, look at it)."""
+    k, bad, look = t["key"], [], []
+    if sec > SCENE_MAX: bad.append(f"{k}: a soap scene is at most {SCENE_MAX} seconds. Split it at a cut into two takes.")
+    for w in SCENE_BLOCKS:
+        if not re.search(rf"^{w}", p, re.M): bad.append(f"{k}: the prompt has no {w} block (see scene.md).")
+    shots = [(float(m.group(1)), float(m.group(2)), m.group(3)) for m in re.finditer(r"^([\d.]+)-([\d.]+)s SHOT \d+\.(.*)$", p, re.M)]
+    if not shots: return bad + [f"{k}: write each shot on its own line as 0.0-2.0s SHOT 1. ..."], look
+    if any(a[1] != b[0] for a, b in zip(shots, shots[1:])) or shots[0][0] != 0 or shots[-1][1] != sec: bad.append(f"{k}: the shot times must run on from 0 to {sec} with no gap.")
+    if re.search(r"\b(hand-?held|shaky|camera shak\w+)\b", re.sub(r"\bno (hand-?held|camera shake)\b", "", p, flags=re.I), re.I): bad.append(f"{k}: no handheld and no shake in a soap. Every camera stands still.")
+    for i, (a, z, text) in enumerate(shots, 1):
+        lines = spoken(text); n = sum(len(words(x)) for x in lines); room = z - a - n / 2.8
+        if z <= a: bad.append(f"{k}: shot {i} has no length."); continue
+        if len(lines) > 1: look.append(f"{k}: shot {i} has {len(lines)} lines. One line for each shot works best.")
+        if n and room < .3: bad.append(f"{k}: shot {i} has no room round its line: {n} words need about {n / 2.8 + .6:.1f} s.")
+        if not 1.2 <= z - a <= 4.6 and n < 11: look.append(f"{k}: shot {i} is {z - a:.1f} s (1.3 to 4 s works best).")
+        if re.search(r"\b(zoom|push(es)? in|dolly|drifts?|pans?|tilts?)\b", text, re.I): look.append(f"{k}: shot {i} moves the camera. Only when somebody walks, or once for the big moment.")
+    if all(spoken(x[2]) for x in shots): look.append(f"{k}: no silent shot. Where do we see a face react?")
+    return bad, look
+
 def checks(batch):
     b, bad, warn = load(batch), [], []
     if not b["takes"]: bad.append("batch.json has no takes.")
@@ -273,6 +296,10 @@ def checks(batch):
         if top_v > len(vids): bad.append(f"{k}: the prompt names Video{top_v} but only {len(vids)} videos are listed.")
         if len(vids) > 2: warn.append(f"{k}: {len(vids)} character videos in one take is not tried yet; two work.")
         if fmt == "soap" and b.get("method") == "workshop" and not t.get("cta") and not t.get("asset"): bad += workshop(t, p, sec)
+        if fmt == "soap" and b.get("method") == "scene" and not t.get("cta") and not t.get("asset"): x, y = scene(t, p, sec); bad += x; warn += y
+        for v in t.get("voices", []):
+            if not ref_path(batch, v).exists(): bad.append(f"{k}: voice file not found: {v}. Cut it out of an earlier take with sample.")
+        if max([int(n) for n in re.findall(r"\bAudio\s?(\d+)", p)] or [0]) > len(t.get("voices", [])): bad.append(f"{k}: the prompt names an Audio that is not listed in \"voices\".")
         made = {f"cast/{i['key']}.png" for i in b["cast"]}
         for r in refs:
             if r.replace("\\", "/") not in made and not ref_path(batch, r).exists(): bad.append(f"{k}: reference not found: {r}")
@@ -365,6 +392,9 @@ def make(batch, kind, item, ver, note=""):
                 urls = [upload(ref_path(batch, r)) for r in item.get("refs", [])]
                 if urls: inp["reference_images" if muse else "reference_image_urls" if video else "image_input"] = urls
                 if clips: inp["reference_videos" if muse else "reference_video_urls"] = [upload(f) for f in clips]
+                sounds = [upload(ref_path(batch, v)) for v in item.get("voices", [])]
+                if sounds and muse: inp["reference_audios"] = sounds
+                elif sounds: inp["reference_audio_urls"] = sounds
                 try: task = create(batch, MUSE if muse else VIDEO if video else SPEECH if voice else IMAGE, inp)
                 except Refused as e:
                     if muse: raise Refused(MUSE_FAIL.format(why=str(e)[:160]))
@@ -425,7 +455,7 @@ def c_new(a):
     if (d / "batch.json").exists(): raise Stop(f"{a.batch} already exists in {d}. Nothing was changed.")
     for n in ("prompts", "cast", "refs", "takes", "narration", "deliver"): (d / n).mkdir(parents=True, exist_ok=True)
     for n in ("script.txt", "director_script.md"): (d / n).touch()
-    (d / "batch.json").write_text(json.dumps({"name": a.name or a.batch, "format": a.format, **({"method": "workshop"} if a.format == "soap" else {}), **({"style": "", "narration": []} if a.format == "pixar" else {"narration": []} if a.format == "hybrid" else {}), "cast": [], "takes": [], "body": [], "hooks": {}}, indent=2), encoding="utf-8")
+    (d / "batch.json").write_text(json.dumps({"name": a.name or a.batch, "format": a.format, **({"method": "scene"} if a.format == "soap" else {}), **({"style": "", "narration": []} if a.format == "pixar" else {"narration": []} if a.format == "hybrid" else {}), "cast": [], "takes": [], "body": [], "hooks": {}}, indent=2), encoding="utf-8")
     print("made", d)
 
 def c_check(a):
@@ -580,6 +610,16 @@ def card(text, out):
     png = out.with_suffix(".png"); im.save(png)
     ff(["-loop", "1", "-i", png, "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "1.5", "-vf", "fps=24,format=yuv420p", *ENC, out])
 
+def c_sample(a):
+    """Cut one person's voice out of a finished take, so the same voice speaks in every later scene."""
+    b = load(a.batch); src = newest(a.batch, "take", a.key) if a.key in {t["key"] for t in b["takes"]} else None
+    if not src: raise Stop(f"There is no finished take called {a.key}.")
+    if a.end - a.start < 2: raise Stop("A voice sample needs at least 2 seconds in which only this person talks.")
+    name = re.sub(r"[^A-Z0-9]+", "_", a.name.upper()).strip("_"); out = folder(a.batch) / "refs" / f"VOICE_{name}.wav"
+    if not name: raise Stop("Give the name of the person.")
+    if out.exists(): raise Stop(f"{out.name} is there already. Every scene uses the same one.")
+    out.parent.mkdir(exist_ok=True); ff(["-i", src, "-ss", str(a.start), "-to", str(a.end), "-vn", "-ac", "1", "-ar", "44100", out]); print(f'saved. Put "voices": ["refs/{out.name}"] in every later take of {a.name}.')
+
 def c_join(a):
     try: import PIL  # noqa: F401
     except ImportError:
@@ -662,7 +702,7 @@ def main(argv=None):
     add("setup", c_setup); add("new", c_new, B, (("--name",), {"default": ""}), (("--format",), {"choices": FORMATS, "default": "soap"})); add("voice", c_voice, B); add("check", c_check, B)
     add("approve", c_approve, B, (("what",), {"choices": ["script", "cast"]})); add("cast", c_cast, B)
     add("render", c_render, B, (("keys",), {"nargs": "*"})); add("fix", c_fix, B, (("key",), {}), (("--note",), {"required": True}))
-    add("use", c_use, B, (("key",), {}), (("version",), {"type": int})); add("join", c_join, B); add("status", c_status, B); add("notes", c_notes, B, (("--done",), {"type": int})); add("credits", c_credits, (("batch",), {"nargs": "?"}), (("--raise-to",), {"type": int}))
+    add("use", c_use, B, (("key",), {}), (("version",), {"type": int})); add("join", c_join, B); add("sample", c_sample, B, (("key",), {}), (("name",), {}), (("start",), {"type": float}), (("end",), {"type": float})); add("status", c_status, B); add("notes", c_notes, B, (("--done",), {"type": int})); add("credits", c_credits, (("batch",), {"nargs": "?"}), (("--raise-to",), {"type": int}))
     a = p.parse_args(argv)
     try: return a.f(a) or 0
     except Stop as e: print("STOP:", e); return 1

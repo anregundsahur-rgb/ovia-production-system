@@ -671,6 +671,10 @@ a.rv-ic{color:inherit;text-decoration:none}a.rv-ic[hidden]{display:none}.rv-ic:h
 .rv-tabs{display:flex;gap:4px;padding:8px 12px 0;border-bottom:1px solid #1f1f24}
 .rv-tabs button{border:0;background:none;padding:10px 10px 11px;cursor:pointer;color:#8d8d96;font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
 .rv-tabs button.on{color:#fff;border-bottom-color:#8b6cf6}
+.rv-fixrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;color:#bdbdc8;font-size:12px}
+.rv-fixrow button{border:0;background:#7953ed;color:#fff;font:inherit;font-weight:650;padding:8px 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.rv-fixrow button:hover:enabled{background:#8967fd}
+.rv-fixrow button:disabled{cursor:default;background:#303039;color:#bdbdc8}
 .rv-pane{flex:1;min-height:0;overflow:auto;padding:10px 12px}
 .rv-filter{display:flex;gap:6px;margin-bottom:10px}.rv-filter .rv-sel{flex:none}
 .rv-q{flex:1;min-width:0;height:30px;border-radius:7px;border:1px solid #2a2a31;background:#17171b;color:#e9e9ee;padding:0 9px;font:inherit;font-size:13px}
@@ -691,6 +695,7 @@ a.rv-ic{color:inherit;text-decoration:none}a.rv-ic[hidden]{display:none}.rv-ic:h
 .rv-comp{flex:none;padding:10px 12px 12px;border-top:1px solid #1f1f24;background:#141417}
 .rv-comp textarea{width:100%;box-sizing:border-box;resize:none;border-radius:10px;border:1px solid #2a2a31;background:#0f0f12;color:#fff;padding:10px;font:inherit}
 .rv-comp textarea:focus{outline:none;border-color:#8b6cf6}
+.rv-comp.rv-drop textarea{border:1px dashed #b49aff;background:#251e39;box-shadow:0 0 0 2px #8b6cf64d}
 .rv-crow{display:flex;align-items:center;gap:6px;margin-top:8px}
 .rv-chip{border:0;cursor:pointer;font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:7px 9px;border-radius:7px;background:#f5c84b;color:#1a1400;margin-right:auto}
 .rv-send{width:40px;height:36px;border:0;border-radius:9px;background:#8b6cf6;color:#fff;cursor:pointer;font-size:16px}.rv-send:hover{background:#7a5af0}.rv-send:disabled{opacity:.5}
@@ -855,13 +860,59 @@ const Look = (() => {
     for (const n of ["timeupdate", "seeked", "play", "pause", "loadedmetadata"]) v.addEventListener(n, paint);
     // comment box: a yellow chip that follows the playhead, the box, attach and send
     const chip = mk("button", "rv-chip"), ta = mk("textarea"), tray = mk("div", "rv-tray"), fi = mk("input"), att = mk("button", "rv-ic", "📎"), snd = mk("button", "rv-send", "➤"), msg = mk("div", "rv-msg"), row = mk("div", "rv-crow");
-    chip.title = "The comment is pinned to this frame. Click to go back to it."; chip.onclick = () => v.pause(); ta.placeholder = "Leave your comment…"; ta.rows = 2; ta.setAttribute("aria-label", "Your comment");
-    fi.type = "file"; fi.accept = "image/png,image/jpeg"; fi.multiple = true; fi.hidden = true; att.setAttribute("aria-label", "Attach a reference picture"); att.title = "Attach a reference picture (or paste one into the box)"; snd.setAttribute("aria-label", "Send comment");
+    chip.title = "The comment is pinned to this frame. Click to go back to it."; chip.onclick = () => v.pause(); ta.placeholder = "Comment, paste or drop an image…"; ta.rows = 2; ta.setAttribute("aria-label", "Your comment");
+    fi.type = "file"; fi.accept = "image/png,image/jpeg"; fi.multiple = true; fi.hidden = true; att.setAttribute("aria-label", "Attach a reference picture"); att.title = "Attach a PNG or JPEG, paste it or drag it here"; snd.setAttribute("aria-label", "Send comment");
     row.append(chip, att, snd); comp.append(ta, tray, row, msg, fi);
     const drawTray = () => { tray.replaceChildren(...pics.map((p, k) => { const s = mk("span"), im = mk("img"), x = mk("button", null, "×"); im.src = p.url; im.alt = "Reference picture " + (k + 1); x.setAttribute("aria-label", "Remove picture"); x.onclick = () => { pics.splice(k, 1); drawTray(); }; s.append(im, x); return s; })); };
-    const addPics = async (fl) => { for (const f of fl) { if (!/^image\/(png|jpeg)$/.test(f.type)) continue; const nm = await o.upload(items[i], f); if (nm) pics.push({ name: nm, url: o.thumb(items[i], nm) }); else msg.textContent = "That picture was not saved."; } drawTray(); };
+    msg.setAttribute("aria-live", "polite");
+    let pendingPics = 0;
+    const addPics = async (files) => {
+      if (!files.length || (snd.disabled && !pendingPics)) return;
+      const draft = pics, item = items[i];
+      v.pause(); ta.focus({ preventScroll: true });
+      if (!pendingPics) { msg.className = "rv-msg"; msg.textContent = ""; }
+      pendingPics++; snd.disabled = true;
+      try {
+        for (const file of files) {
+          if (draft !== pics) break;
+          if (!/^image\/(png|jpeg)$/i.test(file.type)) {
+            msg.className = "rv-msg err"; msg.textContent = "Use a PNG or JPEG image."; continue;
+          }
+          try {
+            const name = await o.upload(item, file);
+            if (draft !== pics) break;
+            if (!name) throw new Error();
+            draft.push({ name, url: o.thumb(item, name) }); drawTray();
+          } catch {
+            if (draft === pics) { msg.className = "rv-msg err"; msg.textContent = "Couldn’t attach the image. Try again."; }
+          }
+        }
+      } finally { pendingPics--; snd.disabled = pendingPics > 0; }
+    };
     att.onclick = () => fi.click(); fi.onchange = () => { addPics([...fi.files]); fi.value = ""; };
-    ta.addEventListener("paste", (e) => { const fl = [...((e.clipboardData || {}).files || [])].filter((f) => f.type.startsWith("image/")); if (fl.length) { e.preventDefault(); addPics(fl); } });
+    const fileList = data => {
+      if (data?.files?.length) return Array.from(data.files);
+      return Array.from(data?.items || []).filter(x => x.kind === "file").map(x => x.getAsFile()).filter(Boolean);
+    };
+    ta.addEventListener("paste", e => {
+      const files = fileList(e.clipboardData);
+      if (files.length) { e.preventDefault(); addPics(files); }
+    });
+    const fileDrag = e => Array.from(e.dataTransfer?.types || []).includes("Files");
+    for (const type of ["dragenter", "dragover"]) comp.addEventListener(type, e => {
+      if (!fileDrag(e)) return;
+      e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = "copy";
+      comp.classList.add("rv-drop");
+    });
+    comp.addEventListener("dragleave", e => {
+      if (!comp.contains(e.relatedTarget)) comp.classList.remove("rv-drop");
+    });
+    comp.addEventListener("drop", e => {
+      comp.classList.remove("rv-drop");
+      const files = fileList(e.dataTransfer);
+      if (!files.length && !fileDrag(e)) return;
+      e.preventDefault(); e.stopPropagation(); addPics(files);
+    });
     ta.addEventListener("focus", () => v.pause());
     snd.onclick = async () => { const text = ta.value.trim(); if (!text && !pics.length) { ta.focus(); return; } snd.disabled = true; v.pause(); const t = snap(v.currentTime, fps); let frame = "";
       const bl = await still(v, 180); if (bl) frame = await o.upload(items[i], new File([bl], "frame_" + code(t, fps).replace(/:/g, "-") + ".jpg", { type: "image/jpeg" })) || "";
@@ -885,7 +936,7 @@ const Look = (() => {
           if (c.frame) { const im = mk("img"); im.src = c.frame; im.alt = "Frame " + (c.tc || ""); im.loading = "lazy"; th.append(im); } else th.classList.add("none");
           hd.append(tb, mk("span", "bd " + c.status[1], c.status[0])); tx.append(hd, mk("div", "rv-txt", c.text));
           for (const u of c.images || []) { const a = mk("a"), im = mk("img", "rv-ref"); a.href = u; a.target = "_blank"; im.src = u; im.alt = "His reference picture"; a.append(im); tx.append(a); }
-          tx.append(mk("div", "rv-at", c.at + (c.answer ? " · Claude: " + c.answer : "")));
+          tx.append(mk("div", "rv-at", c.at + (c.answer ? " · Editor: " + c.answer : "")));
           // edit and delete (his ask 2026-12-20 "add delete comment bro"): icons on hover, delete has 5 s to undo
           const acts = mk("div", "rv-acts");
           if (c.edit) { const ed = mk("button", "rv-ic sm rv-ed", "✎"); ed.title = "Edit the comment"; ed.setAttribute("aria-label", "Edit the comment"); acts.append(ed);
@@ -898,7 +949,29 @@ const Look = (() => {
               gone = { c, timer: setTimeout(flush, 5000) }; ub.onclick = () => { clearTimeout(gone.timer); gone = null; draw(); }; }; }
           if (acts.childNodes.length) hd.append(acts);
           r.append(th, tx); if (c.t != null) { r.classList.add("go"); r.onclick = (e) => { if (e.target.closest("a,.rv-acts,.rv-edit,.rv-edrow")) return; v.pause(); v.currentTime = (Math.floor(c.t * fps + 1e-6) + .5) / fps; box.querySelectorAll(".on").forEach((x) => x.classList.remove("on")); r.classList.add("on"); }; } box.append(r); } };
-      if (cur.intro) pane.prepend(mk("div", "rv-intro", cur.intro)); draw(); };
+      if (cur.intro) pane.prepend(mk("div", "rv-intro", cur.intro));
+      if (o.fixAll && cur.fix) {
+        const {count, state} = cur.fix;
+        const row = mk("div", "rv-fixrow"), btn = mk("button", null, "Fix all");
+        row.append(mk("span", null, count + (count === 1 ? " open comment" : " open comments") + " in batch" + (state ? " · " + state : "")), btn);
+        pane.prepend(row);
+        btn.type = "button"; btn.disabled = !!state || !count;
+        btn.title = "Queue saved comments across all edits in this batch";
+        btn.onclick = async () => {
+          if (btn.disabled) return;
+          if (gone || pane.querySelector(".rv-edit") || snd.disabled || pics.length || ta.value.trim()) {
+            msg.className = "rv-msg err"; msg.textContent = "Finish your comment or pending changes first."; return;
+          }
+          btn.disabled = true; btn.textContent = "Queuing…";
+          try {
+            const result = await o.fixAll();
+            msg.className = result.error ? "rv-msg err" : "rv-msg ok";
+            msg.textContent = result.error || result.msg;
+          } catch { msg.className = "rv-msg err"; msg.textContent = "Couldn’t confirm the queue. Check again."; }
+          await list();
+        };
+      }
+      draw(); };
     const details = () => { pane.replaceChildren(); const dl = mk("dl", "rv-dl"); for (const [k, x] of (cur && cur.details) || []) dl.append(mk("dt", null, k), mk("dd", null, x)); dl.append(mk("dt", null, "Length"), mk("dd", null, v.duration ? code(v.duration, fps) : "…"), mk("dt", null, "Size"), mk("dd", null, v.videoWidth ? v.videoWidth + " x " + v.videoHeight : "…")); pane.append(dl); };
     t1.onclick = () => { t1.classList.add("on"); t2.classList.remove("on"); comp.hidden = false; list(); }; t2.onclick = () => { t2.classList.add("on"); t1.classList.remove("on"); comp.hidden = true; details(); };
     const load = () => { flush(); const it = items[i]; crumb.replaceChildren(); (it.crumb || [it.title]).forEach((c, k) => { if (k) crumb.append(mk("span", "sep", "›")); crumb.append(mk("span", k ? "f" : null, c)); });

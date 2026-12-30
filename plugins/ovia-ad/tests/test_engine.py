@@ -115,7 +115,7 @@ class T(unittest.TestCase):
         bad(PROMPT.replace("You left", "You dumped"), "not word for word"); bad(PROMPT.replace("voice-over, lips closed", "voice-over"), "lips closed")
         bad(PROMPT.replace("Image2", "Image3"), "Image3"); bad(PROMPT, "2 to 45", 46); bad(PROMPT.replace("at 1s", "at 9s"), "cut times")
     def test_workshop_soap(s):
-        s.assertEqual(json.loads((TMP / s.b / "batch.json").read_text()).get("method"), None); s.run_("new", "WS" + s.b); s.assertEqual(json.loads((TMP / ("WS" + s.b) / "batch.json").read_text())["method"], "workshop")
+        s.assertEqual(json.loads((TMP / s.b / "batch.json").read_text()).get("method"), None); s.run_("new", "WS" + s.b); s.assertEqual(json.loads((TMP / ("WS" + s.b) / "batch.json").read_text())["method"], "scene")
         t = (Path(ov.__file__).parent.parent / "skills/soap/references/workshop.md").read_text(encoding="utf-8").split("```")[1]
         (s.d / "script.txt").write_text("DANA: You are up early.\nRAY: When were you going to tell me?"); (s.d / "prompts" / "LT1.txt").write_text(t)
         for k in ("ROOM", "ID_DANA", "ID_RAY"): (s.d / "prompts" / f"{k}.txt").write_text('Image1. DANA (easy): "I grew up here."')
@@ -130,6 +130,19 @@ class T(unittest.TestCase):
         bad("no character videos", text=t.replace("Video", "Clip"), videos=[]); bad("Video2 but only 1", videos=["ID_DANA"]); bad("not a take with", videos=["ID_DANA", "LT1"]); bad("at most 30", seconds=31)
         bad("SHOT 1 must be", text=t.replace("Nobody speaks.", 'RAY (low): "When were you going to tell me?"')); bad("no WHAT IS HAPPENING", text=t.replace("WHAT IS HAPPENING", "STORY")); bad("no gap", text=t.replace("(6-10s)", "(7-10s)"))
         s.cfg["body"] = ["LT1", "ROOM"]; bad("never in the ad")
+    def test_scene_soap(s):
+        t = (Path(ov.__file__).parent.parent / "skills/soap/references/scene.md").read_text(encoding="utf-8").split("```")[1]
+        (s.d / "script.txt").write_text("DANA: You are up early.\nRAY: When were you going to tell me?"); (s.d / "prompts" / "LT1.txt").write_text(t); (s.d / "prompts" / "H1.txt").write_text(t)
+        l = {"key": "LT1", "seconds": 14, "refs": ["cast/KITCHEN.png"] * 2 + ["cast/DANA.png"] * 2}; s.cfg.update(method="scene", hooks={"H": ["H1"]}, body=["LT1"], takes=[dict(l, key="H1"), l]); s.save()
+        s.assertEqual(s.run_("check", s.b), 0, s.out); s.assertNotIn("look", s.out); s.ready()
+        def bad(want, text=t, **more):
+            keep = dict(l); l.update(more); s.save(); (s.d / "prompts" / "LT1.txt").write_text(text); s.assertEqual(s.run_("check", s.b), 1, s.out); s.assertIn(want, s.out); l.clear(); l.update(keep); s.save(); (s.d / "prompts" / "LT1.txt").write_text(t)
+        bad("at most 35", seconds=36); bad("no TIMELINE", text=t.replace("TIMELINE", "SHOTS")); bad("no gap", text=t.replace("4.6-6.4s", "4.8-6.4s")); bad("no handheld", text=t.replace("SHOT 2. Dana", "SHOT 2. Handheld, Dana"))
+        bad("no room round its line", text=t.replace("2.0-4.6s", "2.0-3.0s").replace("4.6-6.4s", "3.0-6.4s").replace("You are up early", "You are up early")); bad("voice file not found", voices=["refs/VOICE_DANA.wav"]); bad("Audio that is not listed", text=t.replace("Voices:", "Audio1 is Dana. Voices:"))
+        s.assertEqual(s.run_("render", s.b, "LT1"), 0, s.out); s.assertNotIn("reference_audio_urls", s.k.jobs[0]["input"])
+        s.assertEqual(s.run_("sample", s.b, "LT1", "Dana", "0", "1"), 1); s.assertIn("at least 2 seconds", s.out)
+        s.assertEqual(s.run_("sample", s.b, "LT1", "Dana", "0", "2"), 0, s.out); s.assertTrue((s.d / "refs" / "VOICE_DANA.wav").stat().st_size > 1000); s.assertEqual(s.run_("sample", s.b, "LT1", "Dana", "0", "2"), 1, "one voice for the whole ad")
+        s.cfg["takes"][0]["voices"] = ["refs/VOICE_DANA.wav"]; s.save(); s.assertEqual(s.run_("render", s.b, "H1"), 0, s.out); s.assertEqual(s.k.jobs[1]["input"]["reference_audio_urls"], ["http://x/VOICE_DANA.wav"])
     def test_scene_waits_for_its_character_video(s):
         s.cfg["takes"] += [{"key": "ID", "seconds": 6, "asset": True, "refs": ["cast/DANA.png"]}]; s.cfg["takes"][1]["videos"] = ["ID"]; (s.d / "prompts" / "ID.txt").write_text("Image1"); s.save(); s.ready()
         s.assertEqual(s.run_("render", s.b, "LT1"), 1); s.assertIn("needs ID first", s.out); s.assertEqual(s.k.jobs, [])
@@ -185,11 +198,11 @@ class T(unittest.TestCase):
     def test_cta_in_a_soap_batch_goes_on_muse(s):
         s.cfg["takes"][1]["cta"] = True; s.save(); s.ready(); s.run_("render", s.b)
         s.assertEqual(sorted(j["model"] for j in s.k.jobs), ["happywan/video-prime", "muse/video-2-0"])
-    def test_muse_failure_says_message_anre_and_never_falls_back(s):
+    def test_muse_failure_says_message_the_team_lead_and_never_falls_back(s):
         s.cfg["format"] = "ugc"; s.save(); s.ready(); s.k.mode = "fail"; s.run_("render", s.b)
-        s.assertIn("Message Anre", s.out); s.assertNotIn("happywan", json.dumps(s.k.jobs)); s.assertEqual(len(s.k.jobs), 2)
+        s.assertIn("Message the team lead", s.out); s.assertNotIn("happywan", json.dumps(s.k.jobs)); s.assertEqual(len(s.k.jobs), 2)
         s.k.mode = "broke"; s.k.jobs.clear(); s.run_("fix", s.b, "H1", "--note", "again")
-        s.assertIn("Message Anre", s.out); s.assertEqual(s.k.jobs, [])
+        s.assertIn("Message the team lead", s.out); s.assertEqual(s.k.jobs, [])
     def test_each_ad_has_its_own_cap_in_the_guard(s):
         s.ready(); seen = []; guard.charge = lambda m, i: seen.append(guard.batch_of())
         try: s.run_("render", s.b); s.assertEqual(seen, [s.b, s.b])

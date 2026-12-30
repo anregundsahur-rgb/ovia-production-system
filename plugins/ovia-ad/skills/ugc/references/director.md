@@ -3,8 +3,9 @@
 One believable person filming themselves on a phone. Three things make it fail: it sounds like an advert, the person looks waxy or changes face, or the room looks staged. The writer's words stay unchanged.
 
 ## 1. Cut the script into takes
-- One take = one long video of up to 30 seconds (Muse 2's longest) and about 75 words, with **jump cuts inside**. A longer part is two takes. People speak about 2.5 words a second here.
-- A longer script becomes 2 or 3 takes, split at a natural break (before "It's called Ovia").
+- **One take = one continuous shot from one phone position, no cuts inside** (lock), 4 to 17 seconds. A new framing is a new take, and the edit puts them together with hard cuts. People speak about 2.5 words a second here.
+- One voice in the whole ad: make the first talking take, look at it, cut the voice out with `sample BATCH T1 DANA 1.0 6.0`, and give it to every other take: `"voices": ["refs/VOICE_DANA.wav"]`.
+- Split the script at natural breaks, never inside a sentence (before "It's called Ovia" is a good one).
 - Each hook is its own take, 3 to 15 seconds.
 - Add one take of the pink drink being made in the same room, from her own eyes, about 5 seconds: pink powder, ice water, lid, green straw.
 
@@ -13,10 +14,11 @@ One believable person filming themselves on a phone. Three things make it fail: 
 - Build up for 4 seconds and people are gone. If the script's first line is long or vague, tell the editor. Do not rewrite it.
 
 ## 3. Jump cuts and beats
-- A jump cut every 5 to 12 seconds, always to another framing: closer, wider, lower, another spot in the same room. Two neighbouring shots never share an angle, also from one take to the next.
+- A new take every 5 to 12 seconds, always with another framing: closer, wider, lower, another spot in the same room. Two neighbouring shots never share an angle, also from one take to the next.
 - One clear action per beat: tears the stick, taps the cup, points down at the link.
 - **Lines run straight on.** After a pause the lips start before the voice. Let the next line follow at once, or start it with a small laugh or an "mm" written as an action.
 - The last word ends a second before the take does; then a silent smile, mouth closed.
+- **The CTA looks like raw phone footage** from the first to the last shot. Its first reference is a raw phone still of her in that room (bare skin, frizzy hair, flat light, an untidy room in focus), never the clean studio sheet or a film picture of the place. She is on her feet, shifts her weight and takes half steps, so the phone in her hand really moves. The jar is in her hand and goes up to the lens on "This is Ovia".
 
 ## 4. It looks like a phone, never like cinema
 - Natural light of the room, small hand sway, a little phone softness, true skin with pores. No film look, no dolly or crane, no blurred cinema background, no beauty filter.
@@ -38,13 +40,13 @@ One believable person filming themselves on a phone. Three things make it fail: 
 
 ## 7. The take prompt: these blocks, in this order
 1. **Sound**: one voice recorded close by the phone's own microphone, her breaths and laughs, the action sounds, the room. "No music of any kind."
-2. **Format**: "Vertical 9:16 authentic UGC video, 34 seconds", where the phone is (section 4), "Two JUMP CUTS inside this one video, exactly at 11s and 22s", no phone, no second camera and no other person in frame.
+2. **Format**: "Vertical 9:16 authentic UGC video, 12 seconds", where the phone is (section 4), "One continuous shot, no cuts", no phone, no second camera and no other person in frame.
 3. **Reference media**: `Image1 is ...` to `ImageN is ...`, in the same order as `refs`. The room, then her sheet ("the large portrait is her face; the blank oval on the standing figure is never drawn"), then the product photos.
 4. **Character**: how she talks to the lens, like to her best friend on a video call.
 5. **Voice**: age, pitch, pace, accent, where the laugh sits. "This one voice stays the same for the whole video."
 6. **Acting task**: SCENE / MOTIVE / GOAL / OBSTACLE / TACTIC. She wants something from the viewer.
 7. **FIRST FRAME**: already mid-action.
-8. **Beats**: `(0-2.5s): ...`, then `JUMP CUT at 11s - (11-17s): ...`: framing, action, then `NAME (how): "line"`.
+8. **Beats**: `(0-2.5s): ...`, `(2.5-6s): ...`: action, then `NAME (how): "line"`.
 9. "Each line is spoken once, by her, in this order. No line is repeated, added or left out."
 10. **Style**: authentic phone video, true skin, two hands with five fingers each, the print on the product sharp and spelled right, no captions, no on-screen text, no watermark. How Ovia is said: "oh-VEE-uh, three syllables".
 11. **Audio**: only her lines, laughs, breaths and the named sounds. "Precise lip sync. No music. No narration."

@@ -43,7 +43,7 @@ def norm(w): return re.sub(r"[^a-z0-9]", "", w.lower().replace("’", "'").repla
 def load_caps(path):
     d = json.load(open(path)); d = d.get("captions", d) if isinstance(d, dict) else d; out = []
     for x in d:
-        if isinstance(x, dict): out.append({"start": float(x["start"]), "end": float(x["end"]), "text": str(x.get("text") or ""), **({"lyric": float(x["lyric"])} if x.get("lyric") is not None else {}), **({"eye_ok": str(x["eye_ok"])} if x.get("eye_ok") else {})})
+        if isinstance(x, dict): out.append({"start": float(x["start"]), "end": float(x["end"]), "text": str(x.get("text") or ""), **({"lyric": float(x["lyric"])} if x.get("lyric") is not None else {}), **({"on_cut": True} if x.get("on_cut") else {}), **({"eye_ok": str(x["eye_ok"])} if x.get("eye_ok") else {})})
         else: out.append({"start": float(x[0]), "end": float(x[1]), "text": str(x[2]) if len(x) > 2 else ""})
     return sorted(out, key=lambda c: c["start"])
 
@@ -158,6 +158,7 @@ def judge(p, caps, tol=2, models=MODELS, runs=None, fps=None, voice=None, E=None
     for i, c in enumerate(caps):
         name = c["text"][:40] or "block %d" % (i + 1); on, how = truth(c, E, fps); c["on"], c["how"] = on, how
         if c["start"] < .5 / fps: continue      # text on frame 0 is the thumbnail: it may come up before its word
+        if c.get("on_cut") and any(not quiet(E, c["start"] + k / fps, fps) for k in range(5)): continue      # soap edit: the caption comes up with the new picture, the voice within 4 frames
         d = round((c["start"] - on) * fps) if on is not None else 0
         if how == "rise" and abs(d) > tol:
             kind = "on silence" if d < 0 and quiet(E, c["start"], fps) else "on the tail of the previous word" if d < 0 else "late"

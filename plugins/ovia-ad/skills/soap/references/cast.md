@@ -6,10 +6,12 @@ All images are made by `cast`. Each needs a prompt in `prompts/<KEY>.txt` and a 
 
 Every character looks clearly different from the others: hair, face shape, age, build.
 
-## Place, one per location (aspect 9:16, no refs)
+## Place, one per location (aspect 9:16, refs: a real photo of such a place)
 > Vertical 9:16 photo of [PLACE], [time of day]: [camera height and direction, what is left, middle, right]. [Light.] It looks like a real photo of a real, lived-in American place: natural colour, slightly untidy in an ordinary way; not a render, not a showroom. Nobody in the picture: no people, no hands. No text, no logos, no readable writing anywhere.
 
-**Soap: every wall the camera sees gets its own photo.** The first photo of the place, then the other side made with that photo as its reference: "Image 1 is this room. The same room at the same time of day, now looking to the right: [each large object and where it stands]." See `workshop.md`.
+**Every place starts from a real photo too** (a photo of a real room, street or bus): add it as a reference and say what stands where. A place made from words alone looks like a showroom. A normal day: people's things lie around, nothing is perfect.
+
+**Soap: every wall the camera sees gets its own photo.** The first photo of the place, then the other side made with that photo as its reference: "Image 1 is this room. The same room at the same time of day, now looking to the right: [each large object and where it stands]." See `scene.md`.
 
 ## Step 1: the face (aspect 3:4, refs: the real photo)
 > A straight-on, chest-up portrait photograph of ONE person in front of a plain, evenly lit mid-grey wall. Image 1 is a real photo of a real person: use it ONLY as the TYPE reference (kind of person, age range, true-to-life look). The new person is a DIFFERENT individual with their own face, not a copy or look-alike. Ignore Image 1's room, pose and clothes. THE PERSON: [name, age, face shape, eyes, skin, hair, weight]. They wear [plain top]. Calm neutral expression, mouth closed, eyes to the lens, shoulders square. LIGHT: soft even daylight from a window in front. SKIN: real and unretouched, visible pores and fine lines. It looks like a real iPhone photograph. One person only. No text, no logos, no borders.

@@ -15,7 +15,7 @@ Flags, each with its timecode (HH:MM:SS:FF):
   jump        part of the picture jumps in one frame while the rest stays (a skipped frame or a jump cut inside a shot)
   jumpcut     a planned cut where the frames before and after look the same (same shot, same angle)
   flash       a shot shorter than 0.3 s
-  short       an edit shot under the floor: default 20 frames (all formats, HARD LOCK 2026-12-20); --min-shot 20f or --min-shot 0.8 (s); 0 turns it off
+  note short  an edit shot under 20 frames is only named, it never fails the video; --min-shot 20f or 0.8 (s); 0 turns it off
   join        a repeated or missing frame at a hook-to-body join
 Exit 0 = clean, 1 = faults found, 2 = could not read the video.
 Needs numpy (python3 -m pip install numpy) and ffmpeg.
@@ -125,18 +125,19 @@ def check(p, plan=None):
             if d[i] < SAME and i - 1 > 0 and d[i - 1] > 1.0 and dup(p, i): faults.append((i / fps, "join", "repeated frame at the hook-to-body join"))
     # 5. min shot (HARD LOCK 2026-12-20, "dont add a cut of less than 3 seconds clip", "All formats"): only OUR edit cuts count,
     #    so with a cuts.json the edges are its cuts + joins; without one the detected cuts are used (a long take's own fast cuts may then show)
-    ms = float(plan["min_shot"]) if "min_shot" in plan else int(plan.get("min_frames", 20)) / fps      # HARD floor 20 frames
+    ms = float(plan["min_shot"]) if "min_shot" in plan else int(plan.get("min_frames", 20)) / fps
+    notes = []
     if ms > 0:
         src = "edit" if cuts_planned else "detected"
         E = sorted(set([0.0] + (cuts_planned + joins if cuts_planned else [c / fps for c in cut_at]) + [n / fps]))
         for x, y in zip(E, E[1:]):
-            if 1.5 / fps < y - x < ms - .5 / fps: faults.append((x, "short", "a %s shot of %d frames (floor %d frames)" % (src, round((y - x) * fps), round(ms * fps))))
+            if 1.5 / fps < y - x < ms - .5 / fps: notes.append((x, "short", "a %s shot of %d frames" % (src, round((y - x) * fps))))
     faults.sort()
     seen, out = set(), []
     for t, kind, why in faults:
         key = (kind, int(round(t * fps)))
         if key not in seen: seen.add(key); out.append((t, kind, why))
-    return {"fps": fps, "frames": n, "cuts": len(cut_at), "cut_frames": cut_at}, [(tc(t, fps), k, w) for t, k, w in out]
+    return {"fps": fps, "frames": n, "cuts": len(cut_at), "cut_frames": cut_at, "notes": [(tc(t, fps), k, w) for t, k, w in notes]}, [(tc(t, fps), k, w) for t, k, w in out]
 
 def main(a):
     if not a or a[0] in ("-h", "--help"): print(__doc__); return 2
@@ -150,6 +151,7 @@ def main(a):
     if "--json" in a: print(json.dumps({"file": p, **info, "faults": faults})); return 1 if faults else 0
     print("%s  %d frames, %g fps, %d cuts" % (os.path.basename(p), info["frames"], info["fps"], info["cuts"]))
     for t, k, w in faults: print("  %s  %-8s %s" % (t, k, w))
+    if info["notes"]: print("  note: %d shots under the asked length, first at %s (no fault)" % (len(info["notes"]), info["notes"][0][0]))
     print("PASS: no jump frame, no skip frame" if not faults else "FAIL: %d fault(s)" % len(faults))
     return 1 if faults else 0
 

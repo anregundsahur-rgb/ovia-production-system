@@ -17,5 +17,5 @@ Engine: `${CLAUDE_PLUGIN_ROOT}/scripts/ovia.py`
 **Read for the director's script:**
 - `${CLAUDE_PLUGIN_ROOT}/shared/product-and-files.md`
 - `${CLAUDE_PLUGIN_ROOT}/skills/soap/references/director.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/soap/references/workshop.md` (LOCK: how every soap scene is made and prompted; it wins over every other soap text)
+- `${CLAUDE_PLUGIN_ROOT}/skills/soap/references/scene.md` (LOCK: how every soap scene is made and prompted; it wins over every other soap text)
 - `${CLAUDE_PLUGIN_ROOT}/skills/soap/references/cast.md`

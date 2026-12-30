@@ -3,16 +3,18 @@
 The script says what happens. The director's script says exactly how it is filmed. **The writer's words stay unchanged. Their visual notes are intent, not instructions**: keep the feeling they want, then direct it so the video model can film it.
 
 ## 1. Group the lines into takes
-- One take = up to 30 seconds, filmed in one go with hard cuts inside, and every take starts with a 2 s wide shot that the edit cuts away.
-- About 75 spoken words at most in 30 s. The check warns above 2.5 words a second and refuses above 2.9.
+- One scene = one take of 25 to 35 seconds, filmed in one go with all its angles and hard cuts inside.
+- About 75 spoken words at most in 30 s. A soap is acted, not read: leave time for faces that react. The check warns above 2.5 words a second and refuses above 2.9.
 - One location in a take, two at most. Group neighbouring scenes that share the place and the people.
 - Open and close loops: every line answers the question the last one opened and opens a new one; a hook ends on an open question; only the CTA closes everything. Spoken lines are never changed here: a flat line goes back to the script writer as a note.
-- Each hook is its own take, 10 to 20 s. The CTA is its own take.
+- Each hook is its own take, 10 to 20 s. **Hook order:** frame 1 shows the wronged person. The usual opening is a calm wide of the room with everybody in it (about 2 s). A cheating hook opens on the hot scene, a shocking touch on the alarmed face that says the line. Who the rival is comes by about 7 s. Walking, rain and driving stay under 5 s together. The CTA is its own take.
 - A time jump ("Two months ago", "Week 4") is a black card between takes, never text inside a clip.
 
 ## 2. What you add to the script
-- **Camera by mood.** A push-in on a hurt, a crash-in on a shock, a wide when the room turns on her, a close-up of the villain reacting. Two neighbouring shots never share an angle, also from one take to the next.
-- **The camera follows the energy.** Calm moments (talking, setup, quiet): light handheld with a small natural sway, pans from the speaker to the listener. A still shot only for a deliberate freeze, one a scene at most. Tension rising (an argument starts, a cold look): "subtle handheld, small natural shake". Action or shock (a slap, a glass smashing, storming out, a fall, the betrayal revealed): "handheld, natural shake, the operator follows the action", with a whip pan or crash zoom on the hit, like a documentary. The payoff reveal (her transformation walk-in): smooth again, a dolly or orbit, so the calm after the shake feels powerful. Never write just "shaky".
+- **Angle by feeling.** A close-up on a hurt, the faces of the room on a shock, a wide when the room turns on her, a close-up of the villain reacting. Two neighbouring shots never share an angle, also from one take to the next.
+- **The camera stands still.** Every angle is locked like on a tripod, in fights and crying too: no handheld, no shake, no zoom. Tension = nearer angles. A fight = the cuts come faster and nearer with every line. A smooth move only when somebody walks, or once for the payoff.
+- **One feeling per scene**, named in one word before the shots. Every line gets a body action, and after the cruel line we see the one who heard it, 1 to 2 seconds, no words. Facing the ones who hurt her she is angry, not weepy; tears are held back, with one break in the whole ad.
+- **Does it happen in real life?** Ask it of every shot: hands really touch what they hold, things stay where they were put, nobody reacts to something they could not have seen or heard.
 - **Her body.** The lead starts FAT (double chin, belly) and it shows in medium and full shots. After, she is THIN and stunning: about 125 pounds, US size 2 to 4, glamorous. Never average or soft. Say it in every take she is in.
 - **Listeners stay alive.** Every beat says what the person not talking does.
 - **An outfit line for each person at every location.** Clothes bleed between places otherwise.
@@ -31,6 +33,6 @@ The script says what happens. The director's script says exactly how it is filme
 Read `shared/product-and-files.md`.
 
 ## 5. The take prompt
-Follow `${CLAUDE_PLUGIN_ROOT}/skills/soap/references/workshop.md` exactly: place photos, room test, character videos, then the short plain scene prompt.
+Follow `${CLAUDE_PLUGIN_ROOT}/skills/soap/references/scene.md` exactly.
 
-Only for a soap batch without `"method": "workshop"` in batch.json (made before 2026-12-23): finish it with `${CLAUDE_PLUGIN_ROOT}/shared/prompt-structure.md` and `example-long-take.txt`. Never start a new one that way.
+Only to finish an older batch: `"method": "workshop"` in batch.json uses `workshop.md`; no method at all uses `${CLAUDE_PLUGIN_ROOT}/shared/prompt-structure.md` and `example-long-take.txt`. Never start a new one that way.

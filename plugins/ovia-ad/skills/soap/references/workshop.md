@@ -1,4 +1,6 @@
-# The Workshop method: how every soap scene is made (LOCK, 2026-12-23)
+# OLD: the Workshop method (2026-12-23), only to finish a batch that has `"method": "workshop"`
+
+New soap batches use `scene.md`. In an old batch too: no handheld and no shake any more, every camera stands still.
 
 Tested on one kitchen scene made three ways: this one kept the room, the props and the faces, and the camera moved. It is the way for every soap scene, hook and story b-roll. Not for Pixar, UGC or the talk-to-camera CTA. Where another soap text says something else, this page wins.
 

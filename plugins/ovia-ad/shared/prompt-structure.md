@@ -1,6 +1,8 @@
 # Video prompt structure: Pixar and Pixar song
 
-**Not for soap (since 2026-12-23):** soap scenes use `skills/soap/references/workshop.md`. Ignore the soap lines below, except to finish a soap batch made before that.
+**ONE CLIP = ONE SHOT (lock, wins over every line below):** no cuts inside a clip, the edit cuts. C1 is always "one continuous shot, no cuts", and there is one SHOT block. Another angle = another clip.
+
+**Not for soap:** a soap scene is one take with all its angles inside, see `skills/soap/references/scene.md`. Ignore the soap lines below.
 
 This is the base format for every Pixar and Pixar song clip prompt. It is a Muse Video 2 prompt structure (a published Muse Video 2 recipe), with three things added that his recipes lack. UGC, talking head and hybrid keep their own skills.
 
@@ -15,7 +17,7 @@ One line per reference, in upload order. Each line says what that reference give
 
 ## CRITICAL
 What holds for the whole clip, numbered C1, C2 and on:
-- **C1, cuts and shot lengths:** `C1 Four separate shots joined by hard cuts; shot lengths in seconds, in order: 3.6, 4.8, 3.0, 3.6`. A one-shot take says "one continuous shot, no cuts".
+- **C1:** `C1 One continuous shot, no cuts.`
 - **Scale and positions:** heights, distances and who stands where, e.g. "the dock stands half a metre above the water; he sits a metre below her".
 - **Head count:** exactly N people, each exactly once, plus any named animal or extra. Nobody else is in the frame.
 - **BODY AND SIZE (our addition; never tag-only):** one line per character with weight and shape in words, e.g. `C4 MAYA is very fat: about 260 lb, double chin, round full face, heavy arms, big soft belly; she stays this size in every shot.` A thin payoff is written the same way, e.g. "slim, about 125 lb, US size 2-4". Tag-only naming makes a fat lead come out thinner.
@@ -26,9 +28,9 @@ What holds for the whole clip, numbered C1, C2 and on:
 Two or three sentences: the format ("a scene from a live-action American TV soap opera" / "a scene from a premium 3D animated feature film"), when and where, what has just happened, and what each person is doing to the other.
 
 ## FORMAT
-"Multi-shot: exactly N shots, X seconds in all, hard cuts between the shots. Real time, every move at its full real speed."
+"One continuous shot, X seconds. Real time, every move at its full real speed."
 
-## SHOT blocks, one per shot
+## The SHOT block
 The header is `SHOT n — <cut to / opening on> <shot size>, <who> in frame`. Then numbered lines:
 - `n.1 START` The first frame, already inside the action.
 - `n.2 ACTION` What happens, beat by beat. Our three additions go here:
@@ -44,7 +46,7 @@ The header is `SHOT n — <cut to / opening on> <shot size>, <who> in frame`. Th
 ## STYLE
 Numbered S1, S2 and on:
 - **S1 Look:** live-action soap opera (real skin with pores, shallow depth of field, cinema camera) or Pixar (stylised subsurface skin, big expressive eyes, real cloth weight, global-illumination bounce, big readable acting).
-- **S2 Camera style:** soap: the camera follows the energy, and this line names which shots are handheld. Calm = locked tripod or slow push-in. Tension = "subtle handheld, small natural shake". Action or shock = "handheld, natural shake, the operator follows the action", whip pan or crash zoom on the hit. Payoff reveal = smooth slow dolly or orbit. Never just "shaky". Pixar: smooth, fluid, mood-led, every move eased. Every shot has its own angle and height (never the same angle twice in a row). People are pinned on a third line, and a named thing balances the other side.
+- **S2 Camera style:** smooth, fluid, mood-led, every move eased. Every clip has its own angle and height (never the same angle twice in a row). People are pinned on a third line, and a named thing balances the other side.
 - **S3 Light:** one key source and one fill for the whole clip, and they hold on every cut.
 - **S4 Colour 70/20/10:** "70% <main tone>, 20% <shadows / secondary>, 10% <named accents>". Put the pink cup in the accents when it is in the clip.
 - **S5 Air:** a named breeze or movement that runs to the last frame. Spray, dust or smoke only where a cause is named.
@@ -69,7 +71,7 @@ Numbered X1, X2 and on, short:
 - Plus the batch's own locks (pink powder, cup grip, outfits per day, no badge or logo ...).
 
 ## Length and checks
-- A 15-second, 4-shot prompt runs about 8,000 to 13,000 characters. That is fine.
+- Keep it as short as the blocks allow.
 - Spoken words still fit the time: about 2.8 words a second, and the last word ends at least half a second before the cut.
 - Our locks still apply: one generation per clip, never the same angle twice, the model by format.
 - The worked examples in this skill's references follow this order.
