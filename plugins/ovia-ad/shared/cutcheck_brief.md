@@ -14,6 +14,8 @@ Open every sheet in order. For each cut, look across the red line and before/aft
 7. a caption or card that crosses the cut (half on one side)
 8. a cut clearly too early or too late on the beat (the move or the line has not landed)
 
+Soap CTA only: when cuts.json holds "cta" (its start second), the picture 5 percent nearer or wider at a cut inside the CTA is planned: not a fault for 1. Everything else is checked as always.
+
 Write `<batch>/qa/cutcheck.md`, a section per video:
 ```
 ## <video file name>  (sheets: <folder>, N cuts, checked <date>)

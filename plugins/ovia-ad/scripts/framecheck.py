@@ -6,6 +6,7 @@ no jump frame, no skip frame).
 
 cuts.json (optional, written by the edit build): {"cuts": [sec, ...], "joins": [sec, ...]}
   cuts  = planned cuts; a hard change there is expected
+  cta   = soap only: the second the closing CTA starts; its planned 5 percent zoom steps are let through
   joins = hook-to-body joins; checked for a repeated or missing frame on both sides
 
 Flags, each with its timecode (HH:MM:SS:FF):
@@ -23,7 +24,7 @@ Needs numpy (python3 -m pip install numpy) and ffmpeg.
 import json, os, subprocess, sys
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import hardcuts as HC
 FF = os.path.join(HERE, "bin", "ffmpeg") if os.path.exists(os.path.join(HERE, "bin", "ffmpeg")) else "ffmpeg"
 FP = os.path.join(HERE, "bin", "ffprobe") if os.path.exists(os.path.join(HERE, "bin", "ffprobe")) else "ffprobe"
 W, H = 72, 128          # small grey frames: enough to see motion, cheap to decode
@@ -60,6 +61,12 @@ def dup(p, i, noise=12, share=0.002):
     if not r or len(r) % 2: return True      # cannot confirm: keep the fault
     a = np.frombuffer(r, np.uint8).reshape(2, -1).astype(np.int16)
     return float((np.abs(a[1] - a[0]) > noise).mean()) < share
+
+def zoom_step(p, i):
+    """The soap CTA zoom: frame i is frame i-1 only 5 percent nearer or wider (read bigger than the small frames here)."""
+    r = subprocess.run([FF, "-v", "error", "-i", p, "-an", "-vf", "select='between(n\\,%d\\,%d)',scale=%d:%d:flags=area,format=gray" % (i - 1, i, HC.W, HC.H), "-fps_mode", "passthrough", "-frames:v", "2", "-f", "rawvideo", "-"], capture_output=True).stdout
+    a = np.frombuffer(r, np.uint8)
+    return a.size == 2 * HC.W * HC.H and HC.step5(*a.reshape(2, HC.H, HC.W))
 
 def check(p, plan=None):
     plan = plan or {}; fps, dur = probe(p); F = frames(p); n = len(F)
@@ -132,6 +139,10 @@ def check(p, plan=None):
         E = sorted(set([0.0] + (cuts_planned + joins if cuts_planned else [c / fps for c in cut_at]) + [n / fps]))
         for x, y in zip(E, E[1:]):
             if 1.5 / fps < y - x < ms - .5 / fps: notes.append((x, "short", "a %s shot of %d frames" % (src, round((y - x) * fps))))
+    t0 = HC.cta_from(p, plan, n / fps) if plan.get("cta") is not None else None      # soap CTA: the 5 percent zoom step on a planned cut
+    if t0 is not None:
+        for x in [x for x in faults if x[1] == "jumpcut" and x[0] >= t0 - .02]:
+            if zoom_step(p, int(round(x[0] * fps))): faults.remove(x); notes.append((x[0], "ctazoom", "the 5 percent zoom step of a soap CTA"))
     faults.sort()
     seen, out = set(), []
     for t, kind, why in faults:
@@ -151,7 +162,9 @@ def main(a):
     if "--json" in a: print(json.dumps({"file": p, **info, "faults": faults})); return 1 if faults else 0
     print("%s  %d frames, %g fps, %d cuts" % (os.path.basename(p), info["frames"], info["fps"], info["cuts"]))
     for t, k, w in faults: print("  %s  %-8s %s" % (t, k, w))
-    if info["notes"]: print("  note: %d shots under the asked length, first at %s (no fault)" % (len(info["notes"]), info["notes"][0][0]))
+    for kind, txt in (("short", "shots under the asked length"), ("ctazoom", "5 percent zoom steps in the soap CTA")):
+        L = [x for x in info["notes"] if x[1] == kind]
+        if L: print("  note: %d %s, first at %s (no fault)" % (len(L), txt, L[0][0]))
     print("PASS: no jump frame, no skip frame" if not faults else "FAIL: %d fault(s)" % len(faults))
     return 1 if faults else 0
 

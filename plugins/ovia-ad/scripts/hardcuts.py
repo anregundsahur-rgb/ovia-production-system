@@ -6,6 +6,7 @@ Exit 1 when the edit holds anything else:
   fade    a fade or dip to or from black or white
   flash   a bright flash laid on a cut
   punch   a punch zoom on a cut: the same moment again, only closer or wider
+          let through: the 5 percent step on a planned cut in the CTA of a soap, when cuts.json holds "cta": start second
 A light that really changes in the clip can look like a fade: look at the time it names before you change anything.
 Needs numpy and opencv (python3 -m pip install numpy opencv-python) and ffmpeg."""
 import json, os, subprocess as sp, sys, numpy as np
@@ -46,6 +47,18 @@ def punch(a, b, cv2):
             if m > best[1]: best = (sg, m)
     return best[0], best[1], same
 
+def cta_from(p, plan, dur):
+    """Soap CTA only (team rule): cuts.json may hold "cta": the second the closing talk-to-camera CTA starts. It runs to the end of the video, 90 s at most.
+    From there a PLANNED cut may be 5 percent nearer or wider. Returns that second, or None: then nothing is let through."""
+    t = (plan or {}).get("cta")
+    if t is None or not 0 <= float(t) < dur or dur - float(t) > 90: return None
+    return float(t)
+
+def step5(a, b):
+    """True when b is the same moment as a, only 5 percent nearer or wider (the soap CTA zoom step)."""
+    import cv2
+    s, z, same = punch(a, b, cv2); return (abs(s - 1.05) < .001 or abs(s - 1 / 1.05) < .001) and z > .8 and z > same
+
 def one(p, plan=None):
     import cv2; F = load(p); n = len(F)
     if not n: return ["could not read the picture"]
@@ -65,6 +78,8 @@ def one(p, plan=None):
         if i >= 1 and min(sd[i - 1], sd[i]) > 10:
             s, z, same = punch(F[i - 1], F[i], cv2)
             if abs(s - 1) > .04 and z > .93 and z - same > .03: f.append((i, "punch: the same moment only %s (%.2fx)" % ("closer" if s > 1 else "wider", s if s > 1 else 1 / s)))
+    t0 = cta_from(p, plan, n / FPS); P = [float(t) for t in (plan or {}).get("cuts", [])]
+    if t0 is not None: f = [x for x in f if not (x[1].startswith("punch") and x[0] / FPS >= t0 - .02 and any(abs(x[0] / FPS - t) < .07 for t in P) and step5(F[x[0] - 1], F[x[0]]))]
     out, last = [], {}
     for i, t in sorted(f):
         k = t.split(":")[0]
